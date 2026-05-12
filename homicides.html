@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Toronto Homicide Analysis Console</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<style>
+  :root {
+    /* Soft blue palette for UI accents */
+    --blue-50:  #F2F6FA;
+    --blue-100: #DDE7F1;
+    --blue-200: #C5D8EA;
+    --blue-400: #9DBBD9;
+    --blue-500: #7BA4CC;
+    --blue-600: #5B8DBF;
+    --blue-700: #2C5F8C;
+    --blue-800: #1F4970;
+    --blue-900: #143452;
+    --gray-50:  #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+    --shoot: #5B8DBF;
+    --stab:  #E8A368;
+    --other: #6FA8A1;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--gray-900);
+    background: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 48px; }
+  header { padding-bottom: 20px; border-bottom: 1px solid var(--gray-200); margin-bottom: 24px; }
+  .eyebrow {
+    font-size: 11px; color: var(--blue-700); text-transform: uppercase;
+    letter-spacing: 1.2px; font-weight: 600; margin-bottom: 6px;
+  }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; color: var(--gray-900); letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: var(--gray-500); }
+  nav.tabs {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    margin-bottom: 28px; border-bottom: 1px solid var(--gray-200);
+  }
+  nav.tabs button {
+    padding: 11px 16px; font-size: 13px; font-family: inherit;
+    background: transparent; border: none; cursor: pointer;
+    color: var(--gray-500); font-weight: 500;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px; transition: all .15s ease;
+  }
+  nav.tabs button:hover { color: var(--gray-800); }
+  nav.tabs button.active {
+    color: var(--blue-700); border-bottom-color: var(--blue-600); font-weight: 600;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .stat-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .stat {
+    background: var(--blue-50); border-radius: 8px; padding: 14px 16px;
+    border: 1px solid var(--blue-100);
+  }
+  .stat-label {
+    font-size: 11px; color: var(--blue-700); text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 600; margin-bottom: 4px;
+  }
+  .stat-val { font-size: 22px; font-weight: 600; color: var(--gray-900); line-height: 1.2; }
+  .stat-sub { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+  .controls {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 18px;
+  }
+  .controls .label { font-size: 12px; color: var(--gray-500); margin-right: 4px; }
+  .btn {
+    padding: 6px 12px; font-size: 12px; font-family: inherit;
+    border-radius: 6px; border: 1px solid var(--gray-300);
+    background: white; color: var(--gray-700); cursor: pointer;
+    transition: all .12s ease;
+  }
+  .btn:hover { border-color: var(--blue-400); color: var(--blue-700); }
+  .btn.active {
+    background: var(--blue-600); border-color: var(--blue-600); color: white;
+  }
+  .check {
+    margin-left: auto; font-size: 12px; color: var(--gray-600);
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .check input { accent-color: var(--blue-600); }
+  .chart-title {
+    font-size: 13px; font-weight: 600; color: var(--gray-800);
+    margin: 0 0 8px; display: flex; align-items: center; gap: 8px;
+  }
+  .chart-box { position: relative; width: 100%; }
+  .h-360 { height: 360px; }
+  .h-300 { height: 300px; }
+  .h-260 { height: 260px; }
+  .h-220 { height: 220px; }
+  .h-200 { height: 200px; }
+  .h-540 { height: 540px; }
+  .h-480 { height: 480px; }
+  .note {
+    font-size: 13px; color: var(--gray-600); line-height: 1.7;
+    border-left: 3px solid var(--blue-500); background: var(--blue-50);
+    padding: 12px 16px; border-radius: 0 6px 6px 0; margin-top: 20px;
+  }
+  .note strong { color: var(--gray-900); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr {
+    background: var(--blue-50); font-size: 11px; color: var(--blue-700);
+    text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600;
+  }
+  th, td { padding: 10px 14px; text-align: left; }
+  tbody tr { border-top: 1px solid var(--gray-100); }
+  tbody tr:hover { background: var(--gray-50); }
+  td.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--gray-500); }
+  td.num { font-weight: 600; color: var(--gray-900); }
+  .table-wrap {
+    background: white; border-radius: 8px;
+    border: 1px solid var(--gray-200); overflow: hidden;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px;
+    font-size: 12px; color: var(--gray-600);
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 2px; }
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--gray-200);
+    font-size: 11px; color: var(--gray-500); line-height: 1.7;
+  }
+  .section-divider { margin: 28px 0 12px; }
+  .ctrl-bar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 12px; padding: 10px 14px; background: var(--gray-50);
+    border-radius: 6px;
+  }
+  .ctrl-bar .title { font-size: 13px; font-weight: 600; color: var(--gray-800); margin-right: 8px; }
+
+  /* Map */
+  #toronto-map {
+    height: 480px; width: 100%;
+    border-radius: 8px; border: 1px solid var(--gray-200);
+    background: #ffffff;
+  }
+  .leaflet-container { background: #f8fafc !important; font-family: inherit; }
+  .leaflet-popup-content-wrapper { border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .leaflet-popup-content { font-size: 12px; line-height: 1.5; margin: 10px 12px; }
+  .leaflet-popup-content strong { color: var(--gray-900); font-weight: 600; }
+  .map-legend {
+    background: white; padding: 8px 12px; border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-size: 11px; color: var(--gray-700);
+    line-height: 1.7;
+  }
+  .map-legend .row { display: flex; align-items: center; gap: 6px; }
+  .map-legend .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .slider-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: var(--gray-50); border-radius: 6px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .slider-row label { font-size: 12px; color: var(--gray-600); font-weight: 500; }
+  .slider-row input[type="range"] { flex: 1; min-width: 200px; accent-color: var(--blue-600); }
+  .slider-row .year-display {
+    font-size: 13px; font-weight: 600; color: var(--blue-700);
+    min-width: 100px; text-align: right;
+  }
+  .slider-row .mode-toggle {
+    display: flex; gap: 4px; align-items: center;
+    border: 1px solid var(--gray-300); border-radius: 6px; padding: 2px;
+    background: white;
+  }
+  .slider-row .mode-toggle button {
+    padding: 4px 10px; font-size: 11px; border: none; background: transparent;
+    color: var(--gray-600); cursor: pointer; border-radius: 4px; font-family: inherit;
+  }
+  .slider-row .mode-toggle button.active {
+    background: var(--blue-600); color: white;
+  }
+  .method-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 14px; background: var(--gray-50); border-radius: 6px;
+    margin-bottom: 12px; margin-top: -4px;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; font-size: 12px; font-family: inherit;
+    border-radius: 999px; border: 1px solid var(--gray-300);
+    background: white; color: var(--gray-500); cursor: pointer;
+    transition: all .12s ease; font-weight: 500;
+  }
+  .chip:hover { border-color: var(--gray-400); }
+  .chip-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    opacity: 0.4; transition: opacity .12s;
+  }
+  .chip.active { color: var(--gray-900); border-color: var(--gray-400); background: white; }
+  .chip.active .chip-dot { opacity: 1; }
+  .chip:not(.active) { background: white; text-decoration: line-through; opacity: 0.5; }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--gray-100);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--gray-800);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav style="display: flex; align-items: center; gap: 22px; padding: 8px 0 0; margin-bottom: 20px; border-bottom: 1px solid var(--gray-200);"><a href="index.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 4px; font-size: 12px; color: var(--gray-500); text-decoration: none; font-weight: 500; transition: color .12s ease;" onmouseover="this.style.color='var(--blue-700)'" onmouseout="this.style.color='var(--gray-500)'" title="Back to portal"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Portal</span></a><div style="display: flex; flex-wrap: wrap; gap: 22px; margin-left: auto;"><a href="homicides.html" style="padding: 8px 4px; font-size: 12px; text-decoration: none; letter-spacing: 0.2px; transition: color .12s ease; border-bottom: 2px solid transparent; color: var(--blue-700); font-weight: 600; border-bottom-color: var(--blue-700);" aria-current="page">Homicides</a><a href="shootings.html" style="padding: 8px 4px; font-size: 12px; text-decoration: none; letter-spacing: 0.2px; transition: color .12s ease; border-bottom: 2px solid transparent; color: var(--gray-500); font-weight: 500;" onmouseover="this.style.color='var(--gray-900)'" onmouseout="this.style.color='var(--gray-500)'">Shootings</a><a href="neighbourhoods.html" style="padding: 8px 4px; font-size: 12px; text-decoration: none; letter-spacing: 0.2px; transition: color .12s ease; border-bottom: 2px solid transparent; color: var(--gray-500); font-weight: 500;" onmouseover="this.style.color='var(--gray-900)'" onmouseout="this.style.color='var(--gray-500)'">Neighbourhoods</a></div></nav>
+
+<header style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;">
+  <div style="flex: 1; min-width: 0;">
+    <div class="eyebrow">YAAACE Public Safety Project</div>
+    <h1>Homicide analysis console</h1>
+    <div class="sub">Toronto, 2004–2025 · 1,531 victims across 1,439 incidents · violence prevention lens</div>
+    <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px;">
+      Built on Toronto Police Service open data (Homicides ASR-RC-TBL-002, extracted Apr 14 2026)
+    </div>
+  </div>
+  <button id="sourcesBtn" type="button" style="
+    flex-shrink: 0; margin-top: 4px;
+    padding: 8px 14px; font-size: 12px; font-weight: 500; font-family: inherit;
+    border: 1px solid var(--gray-300); background: white; color: var(--gray-700);
+    border-radius: 6px; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .12s ease;
+  " onmouseover="this.style.borderColor='var(--blue-400)'; this.style.color='var(--blue-700)';"
+    onmouseout="this.style.borderColor='var(--gray-300)'; this.style.color='var(--gray-700)';">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <line x1="16" y1="13" x2="8" y2="13"></line>
+      <line x1="16" y1="17" x2="8" y2="17"></line>
+    </svg>
+    Data &amp; sources
+  </button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="active" data-tab="trend">Long-term trend</button>
+  <button data-tab="vpe">Victims per incident</button>
+  <button data-tab="geo">Geographic concentration</button>
+  <button data-tab="method_geo">Method × neighbourhood</button>
+  <button data-tab="season">Seasonality</button>
+  <button data-tab="events">Mass-casualty events</button>
+</nav>
+
+<!-- ============== TREND PANEL ============== -->
+<section id="panel-trend" class="panel active">
+  <div class="controls">
+    <span class="label">View:</span>
+    <button class="btn active" data-view="count">Victim count</button>
+    <button class="btn" data-view="rate">Rate per 100k</button>
+    <button class="btn" data-view="event">Incident count</button>
+    <label class="check">
+      <input type="checkbox" id="excludeMass" />
+      Exclude top mass-casualty events
+    </label>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="stat-label">Victims, 2004–2025</div><div class="stat-val">1,486</div><div class="stat-sub">full-year window</div></div>
+    <div class="stat"><div class="stat-label">Annual avg (2004–2024)</div><div class="stat-val" id="trend-avg">68.6</div><div class="stat-sub" id="trend-avg-sub">victims/yr</div></div>
+    <div class="stat"><div class="stat-label">Peak year</div><div class="stat-val">2018</div><div class="stat-sub" id="trend-peak-sub">98 victims</div></div>
+    <div class="stat"><div class="stat-label">2025</div><div class="stat-val" id="trend-2025">45</div><div class="stat-sub">lowest in 22 yrs</div></div>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--shoot)"></span>Shooting</span>
+    <span><span class="swatch" style="background:var(--stab)"></span>Stabbing</span>
+    <span><span class="swatch" style="background:var(--other)"></span>Other</span>
+    <span><span class="swatch" style="border-top:2px dashed var(--gray-400);width:14px;height:0;border-radius:0"></span>22-yr average</span>
+  </div>
+  <div class="chart-box h-360"><canvas id="trendChart" role="img" aria-label="Stacked bar chart of Toronto homicides per year, 2004 to 2025"></canvas></div>
+
+  <div class="note">
+    Three views of the same data. <strong>Rate per 100k</strong> adjusts for Toronto's population growth (2.58M to 3.10M over the period) and is the right view for cross-era comparison. <strong>Incident count</strong> collapses multi-victim events to one count, which removes distortion from mass-casualty incidents. The <strong>exclude mass-casualty</strong> toggle removes the 11-victim 2018 Yonge van attack and the 4-victim 2016 Malvern East event from the Other category. 2025 has had over a year of post-occurrence investigation time and is largely settled, though late reclassifications remain possible.
+  </div>
+</section>
+
+<!-- ============== VPE PANEL ============== -->
+<section id="panel-vpe" class="panel">
+  <div class="stat-row">
+    <div class="stat"><div class="stat-label">Shootings: victims/incident</div><div class="stat-val">1.046</div><div class="stat-sub">2004–2014</div></div>
+    <div class="stat"><div class="stat-label">Shootings: victims/incident</div><div class="stat-val">1.064</div><div class="stat-sub">2015–2025</div></div>
+    <div class="stat"><div class="stat-label">Change</div><div class="stat-val">+1.7%</div><div class="stat-sub">modest, not dramatic</div></div>
+    <div class="stat"><div class="stat-label">Largest single incident</div><div class="stat-val">11</div><div class="stat-sub">2018 Yonge van attack</div></div>
+  </div>
+
+  <div class="chart-title">Victims per incident, by method</div>
+  <div class="chart-box h-260"><canvas id="vpeChart" role="img" aria-label="Line chart of victims per incident by method, 2004 to 2025"></canvas></div>
+
+  <div class="chart-title section-divider">Multi-victim incidents per year</div>
+  <div class="chart-box h-200"><canvas id="multiChart" role="img" aria-label="Bar chart of multi-victim incidents per year"></canvas></div>
+
+  <div class="note">
+    The shooting victims-per-incident ratio rose slightly across the two periods. From 2004 to 2014 it sat at 1.05; from 2015 to 2025 it ran at 1.06, a 1.7% increase. 2024 came in at 1.16, elevated but within the historical range. Toronto shooting homicides are still mostly targeted and dyadic, not mass-casualty or indiscriminate. The "Other" spike to 1.59 in 2018 reflects the Yonge van attack alone.
+  </div>
+</section>
+
+<!-- ============== GEO PANEL ============== -->
+<section id="panel-geo" class="panel">
+  <div class="stat-row">
+    <div class="stat"><div class="stat-label">Top 5 nbhds</div><div class="stat-val">11.8%</div><div class="stat-sub">of homicides</div></div>
+    <div class="stat"><div class="stat-label">Top 10</div><div class="stat-val">19.6%</div><div class="stat-sub">of homicides</div></div>
+    <div class="stat"><div class="stat-label">Top 20</div><div class="stat-val">32.2%</div><div class="stat-sub">of homicides</div></div>
+    <div class="stat"><div class="stat-label">Stable hotspots</div><div class="stat-val">6</div><div class="stat-sub">top 15 in both eras</div></div>
+  </div>
+
+  <div class="chart-title">Cumulative share of homicides by neighbourhood rank</div>
+  <div class="chart-box h-220"><canvas id="lorenzChart" role="img" aria-label="Lorenz curve of homicide concentration"></canvas></div>
+
+  <div class="chart-title section-divider">
+    Where homicides occurred
+    <span style="font-weight: 400; color: var(--gray-500); font-size: 12px;">filter by year and method, view as heatmap or points</span>
+  </div>
+  <div class="slider-row">
+    <label for="yearMin">From</label>
+    <input type="range" id="yearMin" min="2004" max="2025" value="2004" step="1" />
+    <label for="yearMax">To</label>
+    <input type="range" id="yearMax" min="2004" max="2025" value="2025" step="1" />
+    <span class="year-display" id="yearDisplay">2004 – 2025</span>
+    <div class="mode-toggle">
+      <button id="mode-heat" class="active">Heatmap</button>
+      <button id="mode-points">Points</button>
+    </div>
+  </div>
+  <div class="method-row">
+    <span style="font-size: 12px; color: var(--gray-600); font-weight: 500;">Methods:</span>
+    <button class="chip chip-shoot active" data-method="0">
+      <span class="chip-dot" style="background:#5B8DBF;"></span>Shooting
+    </button>
+    <button class="chip chip-stab active" data-method="1">
+      <span class="chip-dot" style="background:#E8A368;"></span>Stabbing
+    </button>
+    <button class="chip chip-other active" data-method="2">
+      <span class="chip-dot" style="background:#6FA8A1;"></span>Other
+    </button>
+    <span style="margin-left: auto; font-size: 11px; color: var(--gray-500);">click to toggle</span>
+  </div>
+  <div id="toronto-map" role="img" aria-label="Map of Toronto showing locations of homicides 2004 to 2025"></div>
+  <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px; line-height: 1.6;">
+    Each point represents one homicide. Locations are offset to the nearest road intersection by Toronto Police Service for privacy, so points are approximate, not specific addresses. <span id="map-count" style="color: var(--gray-700); font-weight: 500;">1,528</span> homicides shown.
+  </div>
+
+  <div class="ctrl-bar section-divider">
+    <span class="title">Top 20 neighbourhoods</span>
+    <span class="label">Period:</span>
+    <button class="btn" data-period="early">2004–2009</button>
+    <button class="btn active" data-period="recent">2020–2025</button>
+    <button class="btn" data-period="total">All years</button>
+    <span style="margin-left: auto; font-size: 11px; color: var(--gray-500);">
+      <span style="display:inline-block;width:10px;height:10px;background:var(--blue-700);border-radius:2px;vertical-align:middle;margin-right:4px;"></span>
+      stable hotspot (top 15 in both eras)
+    </span>
+  </div>
+  <div class="chart-box h-480"><canvas id="nbhdChart" role="img" aria-label="Top 20 neighbourhoods by homicide count"></canvas></div>
+
+  <div class="note">
+    Six neighbourhoods show up in the top 15 in both 2004-2009 and 2020-2025: Mount Olive-Silverstone-Jamestown, Glenfield-Jane Heights, Black Creek, Moss Park, Dorset Park, and Rockcliffe-Smythe. They are highlighted in deeper blue on the bar chart.
+    <br><br>
+    The map shows three patterns. A dense northwest cluster running along the Jane-Finch corridor. A downtown cluster around Moss Park, Regent Park, and Kensington-Chinatown. A scattered eastern presence through Scarborough. Three of the six persistent hotspots (Mount Olive, Glenfield-Jane, Black Creek) sit in the northwest cluster, which is the geographic core of YAAACE's catchment.
+    <br><br>
+    The Lorenz curve quantifies the concentration: the top 20 neighbourhoods (13% of the city's neighbourhood inventory) account for 32% of homicides. Use the year filter to compare eras: the 2005 "Year of the Gun," COVID-era shifts, and the most recent five years all read differently on the map.
+    <br><br>
+    These are raw counts. Some hotspots may simply be more populous, and per-capita rates would refine the ranking.
+  </div>
+</section>
+
+<!-- ============== METHOD x GEO PANEL ============== -->
+<section id="panel-method_geo" class="panel">
+  <div class="legend">
+    <span><span class="swatch" style="background:var(--shoot)"></span>Shooting</span>
+    <span><span class="swatch" style="background:var(--stab)"></span>Stabbing</span>
+    <span><span class="swatch" style="background:var(--other)"></span>Other</span>
+  </div>
+  <div class="chart-box h-540"><canvas id="methodGeoChart" role="img" aria-label="Method composition by top neighbourhood"></canvas></div>
+
+  <div class="note">
+    Two distinct neighbourhood profiles emerge.
+    <br><br>
+    <strong>Shooting-dominant areas</strong> include Mount Olive-Silverstone-Jamestown (81% shootings), Black Creek (89%), Regent Park (77%), and Glenfield-Jane Heights (67%). Patterns here track gang-related and street violence. Relevant interventions: focused deterrence, gang exit programs, illegal firearms enforcement, and youth alternatives to violence.
+    <br><br>
+    <strong>Mixed-method areas</strong> include Moss Park (33% shooting / 31% stabbing / 36% other) and Kensington-Chinatown (majority shooting but with substantial "other"). Causes here are more varied: interpersonal disputes, intoxicant-fuelled altercations, and incidents involving people without housing. Different problem, different intervention mix: outreach, mental health and substance use response, housing-first approaches.
+  </div>
+</section>
+
+<!-- ============== SEASON PANEL ============== -->
+<section id="panel-season" class="panel">
+  <div class="stat-row">
+    <div class="stat"><div class="stat-label">Peak month</div><div class="stat-val">September</div><div class="stat-sub">165 over 22 yrs</div></div>
+    <div class="stat"><div class="stat-label">Lowest month</div><div class="stat-val">Mar / Nov</div><div class="stat-sub">103 each</div></div>
+    <div class="stat"><div class="stat-label">Peak day</div><div class="stat-val">Saturday</div><div class="stat-sub">261 homicides</div></div>
+    <div class="stat"><div class="stat-label">Wknd vs wkdy rate</div><div class="stat-val">1.31×</div><div class="stat-sub">per day</div></div>
+  </div>
+
+  <div class="chart-title">By month (22-year totals, by method)</div>
+  <div class="chart-box h-260"><canvas id="monthChart" role="img" aria-label="Homicides by month, stacked by method"></canvas></div>
+
+  <div class="chart-title section-divider">By day of week (22-year totals)</div>
+  <div class="chart-box h-200"><canvas id="dowChart" role="img" aria-label="Homicides by day of week"></canvas></div>
+
+  <div class="note">
+    July (160) and September (165) lead, with August (138) close behind. November is the lowest month at 103, around 35% below September. This pattern matches what most North American cities show: more outdoor time, more public gathering, more alcohol consumption.
+    <br><br>
+    Saturday (261) and Sunday (253) carry markedly more homicides than weekdays. The weekend rate runs about 1.3 times the weekday rate per day.
+    <br><br>
+    For violence interrupters, outreach workers, mobile mental health crisis teams, and focused enforcement, the highest marginal value is summer evenings and weekends, especially Friday and Saturday from July through September.
+  </div>
+</section>
+
+<!-- ============== EVENTS PANEL ============== -->
+<section id="panel-events" class="panel">
+  <p style="font-size: 13px; color: var(--gray-600); line-height: 1.7; margin-bottom: 16px;">
+    Of 1,439 unique homicide incidents, 74 (5.1%) had more than one victim. Most are 2-victim events; a small number stand out as larger-scale incidents that distort year-level statistics. The table below shows these, with full context in the note that follows.
+  </p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Year</th><th>Month</th><th>Victims</th><th>Method (coded)</th><th>Neighbourhood</th><th>Occurrence ID</th></tr>
+      </thead>
+      <tbody id="eventsBody"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    The April 2018 Yonge Street van attack (11 victims, Avondale, coded "Other") is the most severe mass-casualty incident in the 22-year record. The next-largest single incidents are 4 victims (February 2016, Malvern East) and several 3-victim events scattered across the period.
+    <br><br>
+    Mass-casualty events are rare in Toronto compared to peer North American cities, but the consequences for victims, families, and public perception are disproportionate. From a service-planning view, these events test mass-casualty response coordination (paramedics, hospitals, victim services, mental health for survivors and witnesses), which is a separate capability from day-to-day homicide response.
+    <br><br>
+    The dataset contains one filing-grouped occurrence (GO-2018104863) where 8 homicides committed between 2010 and 2017 share a single occurrence number. This is almost certainly the Bruce McArthur serial offender case, filed in 2018 once the connections were established. Treating it as a single 2010 mass-casualty event would misrepresent both years and incident structure.
+  </div>
+</section>
+
+<!-- ============== SOURCES PANEL ============== -->
+<section id="panel-sources" class="panel">
+  <div style="background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: 8px; padding: 18px 20px; margin-bottom: 24px;">
+    <div style="font-size: 11px; color: var(--blue-700); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; margin-bottom: 8px;">Primary source dataset</div>
+    <div style="font-size: 15px; font-weight: 600; color: var(--gray-900); margin-bottom: 4px;">Toronto Police Service. Homicides (ASR-RC-TBL-002)</div>
+    <div style="font-size: 13px; color: var(--gray-600); line-height: 1.6; margin-bottom: 12px;">
+      Published via the Toronto Police Service Public Safety Data Portal at <a href="https://data.torontopolice.on.ca/" style="color: var(--blue-700); font-weight: 500;">data.torontopolice.on.ca</a>. Open-licensed under the Open Government Licence (Ontario). Records cover all homicide occurrences (First Degree Murder, Second Degree Murder, and Manslaughter) from 2004 onward, with each row representing one deceased victim. Updated quarterly. The version used to build this console was extracted on <strong>April 14, 2026</strong> and contains 1,531 victim records spanning 2004 through March 2026.
+    </div>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px;">
+      <a href="Homicides_4326.csv" download class="btn" style="background: var(--blue-600); color: white; border-color: var(--blue-600); text-decoration: none; padding: 8px 14px; font-size: 13px; font-weight: 500;">⬇ Download CSV (Homicides_4326.csv)</a>
+      <a href="https://data.torontopolice.on.ca/datasets/homicides-asr-rc-tbl-002/" target="_blank" rel="noopener" class="btn" style="text-decoration: none; padding: 8px 14px; font-size: 13px;">View on TPS portal ↗</a>
+    </div>
+  </div>
+
+  <div class="chart-title">Field reference</div>
+  <div class="table-wrap" style="margin-bottom: 24px;">
+    <table>
+      <thead>
+        <tr><th>Field</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>EVENT_UNIQUE_ID</code></td><td>Occurrence number assigned by Toronto Police Service. Most events appear once, but a small number group multiple homicides (e.g. serial cases) under one occurrence number.</td></tr>
+        <tr><td><code>OCC_DATE</code></td><td>Date the homicide occurred. Stored as a Unix timestamp (milliseconds) in the CSV.</td></tr>
+        <tr><td><code>OCC_YEAR</code>, <code>OCC_MONTH</code>, <code>OCC_DAY</code>, <code>OCC_DOW</code>, <code>OCC_DOY</code></td><td>Pre-decomposed date fields (year, month name, day of month, day of week, day of year). Already in Toronto local time, more reliable than re-deriving from <code>OCC_DATE</code>.</td></tr>
+        <tr><td><code>DIVISION</code></td><td>Toronto Police Service division. Note that divisions 54 and 55 amalgamated in June 2018; pre-amalgamation 54 records have been re-coded to 55 by TPS.</td></tr>
+        <tr><td><code>HOMICIDE_TYPE</code></td><td>One of three values: <em>Shooting</em> (firearm), <em>Stabbing</em> (edged weapon), or <em>Other</em> (blunt force, strangulation, vehicle, etc.).</td></tr>
+        <tr><td><code>HOOD_158</code>, <code>NEIGHBOURHOOD_158</code></td><td>City of Toronto's current 158-neighbourhood structure (used throughout this console).</td></tr>
+        <tr><td><code>HOOD_140</code>, <code>NEIGHBOURHOOD_140</code></td><td>City of Toronto's previous 140-neighbourhood structure, retained for backward compatibility.</td></tr>
+        <tr><td><code>LONG_WGS84</code>, <code>LAT_WGS84</code></td><td>Coordinates in WGS 1984. <strong>Offset to the nearest road intersection</strong> by Toronto Police Service for privacy, so they are approximate locations, not specific addresses.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-title">What this dataset does <em>not</em> include</div>
+  <div style="font-size: 13px; color: var(--gray-700); line-height: 1.7; margin-bottom: 24px;">
+    Several dimensions that would be relevant for a fuller violence-prevention analysis are deliberately excluded by Toronto Police Service for privacy reasons or are simply not maintained in this dataset:
+    <ul style="margin: 8px 0 0 0; padding-left: 22px;">
+      <li><strong>Victim demographics.</strong> No age, sex, race, or other identifying attributes.</li>
+      <li><strong>Victim-offender relationship.</strong> No indication of whether the homicide was domestic, intimate-partner, gang-related, between strangers, etc.</li>
+      <li><strong>Motive.</strong> No field for why the homicide occurred.</li>
+      <li><strong>Weapon detail beyond the three-bucket type.</strong> Handgun vs long gun, knife vs other edged weapon, etc., are not distinguished.</li>
+      <li><strong>Clearance / solve status.</strong> No indication of whether the case is solved, charged, or open.</li>
+      <li><strong>Time of day.</strong> Unlike the Shootings &amp; Firearm Discharges dataset, the Homicides table has no <code>OCC_HOUR</code> field.</li>
+    </ul>
+    For analyses requiring these dimensions, Statistics Canada's Canadian Centre for Justice Statistics (CCJS) Homicide Survey publishes aggregate national and provincial-level breakdowns, and TPS Annual Statistical Reports include Toronto-specific aggregations.
+  </div>
+
+  <div class="chart-title">Supporting data sources used in this console</div>
+  <div class="table-wrap" style="margin-bottom: 24px;">
+    <table>
+      <thead>
+        <tr><th>Use</th><th>Source</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Population estimates (rate per 100k)</td>
+          <td>Mid-year estimates approximated from City of Toronto and Statistics Canada figures (used only for the population-adjusted view on the long-term trend tab; not authoritative).</td>
+        </tr>
+        <tr>
+          <td>Toronto neighbourhood boundary reference</td>
+          <td><a href="https://www.toronto.ca/city-government/data-research-maps/neighbourhoods-communities/neighbourhood-profiles/" style="color: var(--blue-700);" target="_blank" rel="noopener">City of Toronto Neighbourhood Profiles</a> for the 158-neighbourhood structure.</td>
+        </tr>
+        <tr>
+          <td>Map base layer</td>
+          <td>CARTO Positron tiles, OpenStreetMap contributors. Map library: Leaflet 1.9.4 with leaflet.heat plugin.</td>
+        </tr>
+        <tr>
+          <td>Public-record context for mass-casualty events</td>
+          <td>Major incidents referenced (the 2018 Yonge Street van attack, the Bruce McArthur serial case) are widely documented in Canadian news media and court records. The console makes only the connections that are clearly supported by the dataset's own structure.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="chart-title">Methodology &amp; caveats summary</div>
+  <div style="font-size: 13px; color: var(--gray-700); line-height: 1.7;">
+    <p style="margin: 6px 0 12px;"><strong>Counting unit.</strong> Most figures are counted per deceased victim. Where the console uses "incidents," an incident is defined as a distinct combination of <code>EVENT_UNIQUE_ID</code> and <code>OCC_DATE</code>. This treats multi-victim same-day events as one incident, while keeping the 8-victim filing-grouped occurrence GO-2018104863 (which spans 2010–2017 across multiple neighbourhoods, almost certainly the Bruce McArthur case) as 8 separate incidents.</p>
+    <p style="margin: 6px 0 12px;"><strong>Time zone.</strong> Date decomposition fields (<code>OCC_YEAR</code>, <code>OCC_MONTH</code>, <code>OCC_DOW</code>) are in Toronto local time as published by TPS. The raw <code>OCC_DATE</code> field is converted to UTC when downloaded as CSV, which can shift late-evening events into the next calendar day; this console uses the pre-decomposed fields to avoid that issue.</p>
+    <p style="margin: 6px 0 12px;"><strong>2025 data.</strong> The 2025 figure of 45 homicides is the lowest in the 22-year series. With more than a year of post-occurrence investigation time, the count is largely settled, though late reclassifications remain possible.</p>
+    <p style="margin: 6px 0 12px;"><strong>Geographic precision.</strong> Coordinates are offset to the nearest road intersection by TPS for privacy. The map mode renders these as a heatmap or as point markers; in either view, locations are approximate, not specific.</p>
+    <p style="margin: 6px 0 12px;"><strong>Per-capita rates.</strong> The "Rate per 100k" view on the long-term trend tab uses approximate annual mid-year population estimates for the City of Toronto. These are sufficient for showing broad rate trends but should not be treated as authoritative for any single year.</p>
+  </div>
+</section>
+
+<footer>
+  YAAACE Public Safety Project. <strong>Primary data source:</strong> Toronto Police Service Public Safety Data Portal, Homicides (ASR-RC-TBL-002), extracted April 14, 2026. Available under the Open Government Licence (Ontario) at <a href="https://data.torontopolice.on.ca/" style="color: var(--blue-700);">data.torontopolice.on.ca</a>. The CSV used to build this console is available for download from the Data &amp; sources tab, so all figures reported here can be independently verified. Counts are per deceased victim except where noted as "incident." Incidents are defined as distinct (occurrence ID, date) pairs. Population estimates approximated from City of Toronto and StatsCan figures, used for rate calculation only. Lat/long offset to nearest intersection for privacy. The dataset does not include victim demographics, victim-offender relationship, motive, weapon detail, or clearance status. See the Data &amp; sources tab for the complete methodology and caveats.
+</footer>
+
+</div>
+
+<script>
+const DATA = {"years": [2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], "victims": [64, 80, 70, 86, 70, 62, 65, 51, 57, 57, 58, 59, 75, 65, 98, 79, 71, 85, 71, 73, 85, 45], "events": [62, 75, 66, 83, 62, 60, 63, 51, 53, 53, 54, 56, 66, 60, 82, 77, 68, 82, 68, 71, 78, 44], "shooting_v": [26, 53, 29, 44, 37, 37, 32, 28, 34, 22, 27, 26, 41, 39, 51, 44, 38, 46, 44, 29, 43, 20], "stabbing_v": [19, 12, 22, 24, 19, 14, 13, 8, 7, 14, 16, 18, 9, 11, 20, 16, 18, 16, 17, 24, 24, 14], "other_v": [19, 15, 19, 18, 14, 11, 20, 15, 16, 21, 15, 15, 25, 15, 27, 19, 15, 23, 10, 20, 18, 11], "shooting_e": [26, 48, 29, 43, 33, 37, 30, 28, 30, 21, 25, 23, 37, 37, 46, 42, 37, 44, 43, 28, 37, 19], "stabbing_e": [17, 12, 18, 22, 16, 13, 13, 8, 7, 12, 14, 18, 9, 11, 19, 16, 16, 16, 15, 24, 23, 14], "other_e": [19, 15, 19, 18, 13, 10, 20, 15, 16, 20, 15, 15, 20, 12, 17, 19, 15, 22, 10, 19, 18, 11], "shoot_vpe": [1.0, 1.104, 1.0, 1.023, 1.121, 1.0, 1.067, 1.0, 1.133, 1.048, 1.08, 1.13, 1.108, 1.054, 1.109, 1.048, 1.027, 1.045, 1.023, 1.036, 1.162, 1.053], "stab_vpe": [1.118, 1.0, 1.222, 1.091, 1.188, 1.077, 1.0, 1.0, 1.0, 1.167, 1.143, 1.0, 1.0, 1.0, 1.053, 1.0, 1.125, 1.0, 1.133, 1.0, 1.043, 1.0], "other_vpe": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.05, 1.0, 1.0, 1.25, 1.154, 1.588, 1.0, 1.0, 1.045, 1.0, 1.053, 1.0, 1.0], "multi_victim_events": [2, 4, 3, 3, 6, 2, 2, 0, 4, 3, 3, 3, 6, 5, 7, 2, 3, 3, 3, 2, 7, 1], "max_victims": [2, 3, 3, 2, 3, 2, 2, 1, 2, 3, 3, 2, 4, 2, 11, 2, 2, 2, 2, 2, 2, 2], "pop": [2580000, 2590000, 2615000, 2640000, 2660000, 2680000, 2700000, 2615000, 2645000, 2680000, 2715000, 2755000, 2731000, 2800000, 2860000, 2930000, 2975000, 2794000, 2850000, 2930000, 3025000, 3100000], "rates": [2.48, 3.09, 2.68, 3.26, 2.63, 2.31, 2.41, 1.95, 2.16, 2.13, 2.14, 2.14, 2.75, 2.32, 3.43, 2.7, 2.39, 3.04, 2.49, 2.49, 2.81, 1.45], "nbhd_total": [{"name": "Mount Olive-Silverstone-Jamestown (2)", "count": 43}, {"name": "Moss Park (73)", "count": 42}, {"name": "Glenfield-Jane Heights (25)", "count": 39}, {"name": "Black Creek (24)", "count": 28}, {"name": "Weston (113)", "count": 27}, {"name": "Regent Park (72)", "count": 26}, {"name": "South Riverdale (70)", "count": 26}, {"name": "Kensington-Chinatown (78)", "count": 23}, {"name": "West Humber-Clairville (1)", "count": 22}, {"name": "York University Heights (27)", "count": 22}, {"name": "West Hill (136)", "count": 22}, {"name": "Wexford/Maryvale (119)", "count": 21}, {"name": "Malvern East (146)", "count": 20}, {"name": "Rockcliffe-Smythe (111)", "count": 20}, {"name": "Dorset Park (126)", "count": 19}, {"name": "Scarborough Village (139)", "count": 19}, {"name": "Humber Summit (21)", "count": 18}, {"name": "Clairlea-Birchmount (120)", "count": 18}, {"name": "Oakdale-Beverley Heights (154)", "count": 18}, {"name": "Downtown Yonge East (168)", "count": 18}], "nbhd_recent": [{"name": "Moss Park (73)", "count": 15}, {"name": "Mount Olive-Silverstone-Jamestown (2)", "count": 11}, {"name": "York University Heights (27)", "count": 11}, {"name": "Weston (113)", "count": 11}, {"name": "Glenfield-Jane Heights (25)", "count": 9}, {"name": "West Hill (136)", "count": 9}, {"name": "West Humber-Clairville (1)", "count": 8}, {"name": "Wellington Place (164)", "count": 8}, {"name": "Dorset Park (126)", "count": 8}, {"name": "Brookhaven-Amesbury (30)", "count": 7}, {"name": "Eglinton East (138)", "count": 7}, {"name": "Bendale-Glen Andrew (156)", "count": 7}, {"name": "Black Creek (24)", "count": 7}, {"name": "Pelmo Park-Humberlea (23)", "count": 6}, {"name": "Rockcliffe-Smythe (111)", "count": 6}, {"name": "Harbourfront-CityPlace (165)", "count": 6}, {"name": "Yonge-Bay Corridor (170)", "count": 6}, {"name": "Kensington-Chinatown (78)", "count": 5}, {"name": "Wexford/Maryvale (119)", "count": 5}, {"name": "Yorkdale-Glen Park (31)", "count": 5}], "nbhd_early": [{"name": "Glenfield-Jane Heights (25)", "count": 14}, {"name": "Mount Olive-Silverstone-Jamestown (2)", "count": 12}, {"name": "Black Creek (24)", "count": 11}, {"name": "Oakdale-Beverley Heights (154)", "count": 9}, {"name": "Moss Park (73)", "count": 9}, {"name": "Morningside Heights (144)", "count": 9}, {"name": "South Parkdale (85)", "count": 8}, {"name": "South Riverdale (70)", "count": 8}, {"name": "Rockcliffe-Smythe (111)", "count": 7}, {"name": "Morningside (135)", "count": 7}, {"name": "West Rouge (143)", "count": 7}, {"name": "Rustic (28)", "count": 7}, {"name": "Humber Summit (21)", "count": 6}, {"name": "Dorset Park (126)", "count": 6}, {"name": "Banbury-Don Mills (42)", "count": 6}, {"name": "West Humber-Clairville (1)", "count": 6}, {"name": "Malvern West (145)", "count": 6}, {"name": "Flemingdon Park (44)", "count": 6}, {"name": "O'Connor-Parkview (54)", "count": 6}, {"name": "Church-Wellesley (167)", "count": 6}], "concentration": {"neighbourhoods_with_homicides": 154, "top5_pct": 11.8, "top10_pct": 19.6, "top20_pct": 32.2, "cumulative": [2.8, 5.6, 8.1, 10.0, 11.8, 13.5, 15.2, 16.7, 18.1, 19.6, 21.0, 22.4, 23.7, 25.0, 26.3, 27.5, 28.7, 29.9, 31.1, 32.2, 33.4, 34.6, 35.7, 36.8, 38.0, 39.1, 40.1, 41.2, 42.2, 43.3, 44.3, 45.2, 46.2, 47.2, 48.2, 49.1, 50.0, 51.0, 51.8, 52.7, 53.5, 54.3, 55.1, 55.9, 56.7, 57.5, 58.2, 59.0, 59.8, 60.5, 61.3, 62.0, 62.7, 63.4, 64.1, 64.8, 65.5, 66.1, 66.8, 67.4, 68.1, 68.7, 69.4, 70.0, 70.6, 71.2, 71.8, 72.4, 72.9, 73.5, 74.1, 74.7, 75.3, 75.9, 76.4, 77.0, 77.5, 78.0, 78.5, 79.1, 79.6, 80.1, 80.6, 81.0, 81.5, 81.9, 82.4, 82.9, 83.3, 83.8, 84.2, 84.7, 85.2, 85.6, 86.1, 86.5, 86.9, 87.3, 87.7, 88.0, 88.4, 88.8, 89.2, 89.6, 89.9, 90.2, 90.5, 90.9, 91.2, 91.5, 91.9, 92.2, 92.5, 92.8, 93.2, 93.5, 93.8, 94.2, 94.4, 94.7, 94.9, 95.2, 95.5, 95.7, 96.0, 96.2, 96.4, 96.6, 96.8, 97.0, 97.2, 97.4, 97.6, 97.8, 97.9, 98.0, 98.2, 98.3, 98.4, 98.6, 98.7, 98.8, 98.9, 99.1, 99.2, 99.3, 99.5, 99.6, 99.7, 99.7, 99.8, 99.9, 99.9, 100.0]}, "stable_top": ["Black Creek (24)", "Dorset Park (126)", "Glenfield-Jane Heights (25)", "Moss Park (73)", "Mount Olive-Silverstone-Jamestown (2)", "Rockcliffe-Smythe (111)"], "method_by_nbhd": [{"name": "Mount Olive-Silverstone-Jamestown (2)", "Shooting": 35, "Stabbing": 5, "Other": 3}, {"name": "Moss Park (73)", "Shooting": 14, "Stabbing": 13, "Other": 15}, {"name": "Glenfield-Jane Heights (25)", "Shooting": 26, "Stabbing": 7, "Other": 6}, {"name": "Black Creek (24)", "Shooting": 25, "Stabbing": 2, "Other": 1}, {"name": "Weston (113)", "Shooting": 17, "Stabbing": 5, "Other": 5}, {"name": "Regent Park (72)", "Shooting": 20, "Stabbing": 1, "Other": 5}, {"name": "South Riverdale (70)", "Shooting": 12, "Stabbing": 8, "Other": 6}, {"name": "Kensington-Chinatown (78)", "Shooting": 13, "Stabbing": 2, "Other": 8}, {"name": "West Humber-Clairville (1)", "Shooting": 13, "Stabbing": 5, "Other": 4}, {"name": "York University Heights (27)", "Shooting": 13, "Stabbing": 5, "Other": 4}, {"name": "West Hill (136)", "Shooting": 11, "Stabbing": 9, "Other": 2}, {"name": "Wexford/Maryvale (119)", "Shooting": 10, "Stabbing": 4, "Other": 7}, {"name": "Malvern East (146)", "Shooting": 11, "Stabbing": 0, "Other": 9}, {"name": "Rockcliffe-Smythe (111)", "Shooting": 9, "Stabbing": 6, "Other": 5}, {"name": "Dorset Park (126)", "Shooting": 8, "Stabbing": 4, "Other": 7}], "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], "monthly": [118, 116, 103, 113, 120, 117, 160, 138, 165, 135, 103, 138], "dow": [213, 192, 199, 177, 231, 261, 253], "dow_labels": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "method_month": {"January": {"Shooting": 62, "Stabbing": 23, "Other": 33}, "February": {"Shooting": 66, "Stabbing": 19, "Other": 31}, "March": {"Shooting": 54, "Stabbing": 20, "Other": 29}, "April": {"Shooting": 45, "Stabbing": 30, "Other": 38}, "May": {"Shooting": 60, "Stabbing": 25, "Other": 35}, "June": {"Shooting": 62, "Stabbing": 31, "Other": 24}, "July": {"Shooting": 90, "Stabbing": 33, "Other": 37}, "August": {"Shooting": 73, "Stabbing": 32, "Other": 33}, "September": {"Shooting": 88, "Stabbing": 46, "Other": 31}, "October": {"Shooting": 82, "Stabbing": 24, "Other": 29}, "November": {"Shooting": 54, "Stabbing": 28, "Other": 21}, "December": {"Shooting": 54, "Stabbing": 44, "Other": 40}}, "top_events": [{"event_id": "GO-2018725711", "victims": 11, "year": 2018, "method": "Other", "nbhd": "Avondale (153)", "month": "April"}, {"event_id": "GO-2016215657", "victims": 4, "year": 2016, "method": "Other", "nbhd": "Malvern East (146)", "month": "February"}, {"event_id": "GO-20082786692", "victims": 3, "year": 2008, "method": "Shooting", "nbhd": "Alderwood (20)", "month": "July"}, {"event_id": "GO-20051156513", "victims": 3, "year": 2005, "method": "Shooting", "nbhd": "Elms-Old Rexdale (5)", "month": "September"}, {"event_id": "GO-20082863291", "victims": 3, "year": 2008, "method": "Stabbing", "nbhd": "Morningside (135)", "month": "November"}, {"event_id": "GO-20135172838", "victims": 3, "year": 2013, "method": "Stabbing", "nbhd": "Markland Wood (12)", "month": "July"}, {"event_id": "GO-20143392120", "victims": 3, "year": 2014, "method": "Stabbing", "nbhd": "Thorncliffe Park (55)", "month": "November"}, {"event_id": "GO-20061624304", "victims": 3, "year": 2006, "method": "Stabbing", "nbhd": "L'Amoreaux West (147)", "month": "February"}]};
+
+const C = {
+  shoot: '#5B8DBF',
+  stab:  '#E8A368',
+  other: '#6FA8A1',
+  accent: '#5B8DBF',
+  highlight: '#2C5F8C',
+  light: '#DBEAFE',
+  grid: '#E5E7EB',
+  text: '#374151',
+  muted: '#6B7280',
+};
+
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+Chart.defaults.font.size = 11;
+Chart.defaults.color = C.muted;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#ffffff';
+Chart.defaults.plugins.tooltip.titleColor = '#111827';
+Chart.defaults.plugins.tooltip.bodyColor = '#374151';
+Chart.defaults.plugins.tooltip.borderColor = '#E5E7EB';
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.titleFont = { weight: '600', size: 12 };
+Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
+Chart.defaults.plugins.tooltip.cornerRadius = 6;
+Chart.defaults.plugins.tooltip.boxPadding = 4;
+
+// ========= TAB SWITCHING =========
+function showPanel(tabId) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('active'));
+  const tabBtn = document.querySelector(`#tabs button[data-tab="${tabId}"]`);
+  if (tabBtn) tabBtn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const panel = document.getElementById('panel-' + tabId);
+  if (panel) panel.classList.add('active');
+  // If switching to geo, ensure map sizes correctly
+  if (tabId === 'geo') {
+    if (!window._mapInitialized) {
+      window._mapInitialized = true;
+      setTimeout(renderMap, 50);
+    } else if (torontoMap) {
+      setTimeout(() => torontoMap.invalidateSize(), 50);
+    }
+  }
+}
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  showPanel(btn.dataset.tab);
+});
+
+document.getElementById('sourcesBtn').addEventListener('click', () => {
+  showPanel('sources');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ========= TREND CHART =========
+let trendChart;
+let currentView = 'count';
+let excludeMass = false;
+const massAdj = { 2018: { other: -10 }, 2016: { other: -3 } };
+
+function buildTrendData() {
+  const labels = DATA.years;
+  const ds = labels.map((y, i) => {
+    let s = DATA.shooting_v[i], st = DATA.stabbing_v[i], o = DATA.other_v[i];
+    if (excludeMass && massAdj[y]) o = Math.max(0, o + massAdj[y].other);
+    if (currentView === 'rate') {
+      const p = DATA.pop[i];
+      return { s: +(s/p*100000).toFixed(2), st: +(st/p*100000).toFixed(2), o: +(o/p*100000).toFixed(2) };
+    }
+    if (currentView === 'event') {
+      return { s: DATA.shooting_e[i], st: DATA.stabbing_e[i], o: DATA.other_e[i] };
+    }
+    return { s, st, o };
+  });
+  return {
+    labels,
+    shoot: ds.map(d => d.s),
+    stab:  ds.map(d => d.st),
+    other: ds.map(d => d.o),
+    total: ds.map(d => d.s + d.st + d.o),
+  };
+}
+
+function renderTrend() {
+  const d = buildTrendData();
+  const totals21 = d.total.slice(0, 21);
+  const avg = totals21.reduce((a,b) => a+b, 0) / totals21.length;
+  const yLabel = currentView === 'rate' ? 'Per 100,000 residents' : currentView === 'event' ? 'Incidents' : 'Victims';
+
+  document.getElementById('trend-avg').textContent = avg.toFixed(currentView === 'rate' ? 2 : 1);
+  document.getElementById('trend-avg-sub').textContent = currentView === 'rate' ? 'per 100k' : (currentView === 'event' ? 'incidents/yr' : 'victims/yr');
+  document.getElementById('trend-2025').textContent = d.total[d.total.length-1].toFixed(currentView === 'rate' ? 2 : 0);
+  document.getElementById('trend-peak-sub').textContent = currentView === 'rate' ? '3.43 per 100k' : currentView === 'event' ? '82 incidents' : '98 victims';
+
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: {
+      labels: d.labels,
+      datasets: [
+        { label: 'Shooting', data: d.shoot, backgroundColor: C.shoot, stack: 's', borderRadius: 0 },
+        { label: 'Stabbing', data: d.stab, backgroundColor: C.stab, stack: 's', borderRadius: 0 },
+        { label: 'Other', data: d.other, backgroundColor: C.other, stack: 's', borderRadius: 0 },
+        {
+          type: 'line', label: 'Avg', data: d.labels.map(() => avg),
+          borderColor: C.muted, borderDash: [5, 4], borderWidth: 1.5,
+          pointRadius: 0, fill: false, tension: 0,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 45 } },
+        y: { stacked: true, beginAtZero: true, grid: { color: C.grid, drawBorder: false }, title: { display: true, text: yLabel, font: { size: 11 } } },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            footer: items => {
+              const i = items[0].dataIndex;
+              const t = d.total[i];
+              return 'Total: ' + (currentView === 'rate' ? t.toFixed(2) : t);
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// ========= TREND CONTROLS =========
+document.querySelectorAll('#panel-trend [data-view]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#panel-trend [data-view]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    currentView = b.dataset.view;
+    renderTrend();
+  });
+});
+document.getElementById('excludeMass').addEventListener('change', e => {
+  excludeMass = e.target.checked;
+  renderTrend();
+});
+
+// ========= VPE CHARTS =========
+function renderVPE() {
+  new Chart(document.getElementById('vpeChart'), {
+    type: 'line',
+    data: {
+      labels: DATA.years,
+      datasets: [
+        { label: 'Shooting', data: DATA.shoot_vpe, borderColor: C.shoot, backgroundColor: C.shoot, borderWidth: 2, pointRadius: 3, tension: 0.2 },
+        { label: 'Stabbing', data: DATA.stab_vpe, borderColor: C.accent, backgroundColor: C.accent, borderWidth: 1.5, borderDash: [5, 3], pointRadius: 2, tension: 0.2 },
+        { label: 'Other', data: DATA.other_vpe, borderColor: C.muted, backgroundColor: C.muted, borderWidth: 1, borderDash: [2, 4], pointRadius: 2, tension: 0.2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 12, boxHeight: 2, padding: 12, font: { size: 11 } } },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 45 } },
+        y: { min: 0.95, max: 1.7, grid: { color: C.grid }, title: { display: true, text: 'Victims/incident', font: { size: 11 } } },
+      },
+    }
+  });
+
+  new Chart(document.getElementById('multiChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.years,
+      datasets: [{ label: 'Multi-victim incidents', data: DATA.multi_victim_events, backgroundColor: C.accent, borderRadius: 2 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 45 } },
+        y: { beginAtZero: true, grid: { color: C.grid } },
+      }
+    }
+  });
+}
+
+// ========= GEO CHARTS =========
+let nbhdChart;
+let currentPeriod = 'recent';
+
+function renderLorenz() {
+  const cum = DATA.concentration.cumulative;
+  const labels = cum.map((_, i) => i + 1);
+  const equality = labels.map(i => (i / 158) * 100);
+  new Chart(document.getElementById('lorenzChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Actual', data: cum, borderColor: C.shoot, backgroundColor: 'rgba(29, 78, 216, 0.08)', borderWidth: 2, pointRadius: 0, tension: 0.1, fill: true },
+        { label: 'If evenly distributed', data: equality, borderColor: C.muted, borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 12, boxHeight: 2, padding: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + '%' } }
+      },
+      scales: {
+        x: { grid: { display: false }, title: { display: true, text: 'Neighbourhoods (ranked by homicide count)', font: { size: 11 } }, ticks: { maxTicksLimit: 10 } },
+        y: { beginAtZero: true, max: 100, grid: { color: C.grid }, title: { display: true, text: '% of all homicides', font: { size: 11 } } },
+      }
+    }
+  });
+}
+
+function renderNbhd() {
+  const list = currentPeriod === 'early' ? DATA.nbhd_early : currentPeriod === 'total' ? DATA.nbhd_total : DATA.nbhd_recent;
+  const top20 = list.slice(0, 20);
+  const labels = top20.map(d => d.name);
+  const counts = top20.map(d => d.count);
+  const colors = top20.map(d => DATA.stable_top.includes(d.name) ? C.highlight : C.accent);
+
+  if (nbhdChart) nbhdChart.destroy();
+  nbhdChart = new Chart(document.getElementById('nbhdChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: counts, backgroundColor: colors, borderRadius: 2 }] },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { beginAtZero: true, grid: { color: C.grid }, title: { display: true, text: 'Homicides', font: { size: 11 } } },
+        y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      },
+      plugins: { tooltip: { callbacks: { label: ctx => ctx.parsed.x + ' homicides' } } }
+    }
+  });
+}
+
+document.querySelectorAll('#panel-geo [data-period]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#panel-geo [data-period]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    currentPeriod = b.dataset.period;
+    renderNbhd();
+  });
+});
+
+// ========= METHOD x GEO =========
+function renderMethodGeo() {
+  const labels = DATA.method_by_nbhd.map(d => d.name);
+  const shoot = DATA.method_by_nbhd.map(d => d.Shooting);
+  const stab = DATA.method_by_nbhd.map(d => d.Stabbing);
+  const other = DATA.method_by_nbhd.map(d => d.Other);
+  new Chart(document.getElementById('methodGeoChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Shooting', data: shoot, backgroundColor: C.shoot, stack: 'a' },
+        { label: 'Stabbing', data: stab, backgroundColor: C.stab, stack: 'a' },
+        { label: 'Other', data: other, backgroundColor: C.other, stack: 'a' },
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true, beginAtZero: true, grid: { color: C.grid } },
+        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+      },
+    }
+  });
+}
+
+// ========= SEASON =========
+function renderSeason() {
+  const months = DATA.months.map(m => m.slice(0, 3));
+  const shoot = DATA.months.map(m => DATA.method_month[m].Shooting);
+  const stab = DATA.months.map(m => DATA.method_month[m].Stabbing);
+  const other = DATA.months.map(m => DATA.method_month[m].Other);
+  new Chart(document.getElementById('monthChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Shooting', data: shoot, backgroundColor: C.shoot, stack: 'a' },
+        { label: 'Stabbing', data: stab, backgroundColor: C.stab, stack: 'a' },
+        { label: 'Other', data: other, backgroundColor: C.other, stack: 'a' },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 12, boxHeight: 8, padding: 12, font: { size: 11 } } },
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, beginAtZero: true, grid: { color: C.grid } },
+      }
+    }
+  });
+
+  new Chart(document.getElementById('dowChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.dow_labels.map(d => d.slice(0, 3)),
+      datasets: [{ label: 'Homicides', data: DATA.dow, backgroundColor: DATA.dow_labels.map(d => d === 'Saturday' || d === 'Sunday' ? C.shoot : C.accent), borderRadius: 2 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, grid: { color: C.grid } },
+      }
+    }
+  });
+}
+
+// ========= EVENTS =========
+function renderEvents() {
+  const body = document.getElementById('eventsBody');
+  body.innerHTML = DATA.top_events.map(e => `
+    <tr>
+      <td>${e.year}</td>
+      <td>${e.month}</td>
+      <td class="num">${e.victims}</td>
+      <td>${e.method}</td>
+      <td>${e.nbhd}</td>
+      <td class="mono">${e.event_id}</td>
+    </tr>
+  `).join('');
+}
+
+
+// ========= MAP =========
+const MAP_DATA = {"nbhds":["Agincourt North (129)","Agincourt South-Malvern West (128)","Alderwood (20)","Annex (95)","Avondale (153)","Banbury-Don Mills (42)","Bathurst Manor (34)","Bay-Cloverhill (169)","Bayview Village (52)","Bayview Woods-Steeles (49)","Bedford Park-Nortown (39)","Beechborough-Greenbrook (112)","Bendale South (157)","Bendale-Glen Andrew (156)","Birchcliffe-Cliffside (122)","Black Creek (24)","Blake-Jones (69)","Briar Hill-Belgravia (108)","Broadview North (57)","Brookhaven-Amesbury (30)","Cabbagetown-South St.James Town (71)","Caledonia-Fairbank (109)","Casa Loma (96)","Centennial Scarborough (133)","Church-Wellesley (167)","Clairlea-Birchmount (120)","Clanton Park (33)","Cliffcrest (123)","Corso Italia-Davenport (92)","Danforth (66)","Danforth East York (59)","Don Valley Village (47)","Dorset Park (126)","Dovercourt Village (172)","Downsview (155)","Downtown Yonge East (168)","Dufferin Grove (83)","East End-Danforth (62)","East L'Amoreaux (148)","Eglinton East (138)","Elms-Old Rexdale (5)","Englemount-Lawrence (32)","Eringate-Centennial-West Deane (11)","Etobicoke City Centre (159)","Etobicoke West Mall (13)","Fenside-Parkwoods (150)","Flemingdon Park (44)","Forest Hill North (102)","Fort York-Liberty Village (163)","Glenfield-Jane Heights (25)","Golfdale-Cedarbrae-Woburn (141)","Greenwood-Coxwell (65)","Guildwood (140)","Harbourfront-CityPlace (165)","Henry Farm (53)","High Park North (88)","High Park-Swansea (87)","Highland Creek (134)","Hillcrest Village (48)","Humber Bay Shores (161)","Humber Heights-Westmount (8)","Humber Summit (21)","Humbermede (22)","Humewood-Cedarvale (106)","Ionview (125)","Islington (158)","Junction Area (90)","Junction-Wallace Emerson (171)","Keelesdale-Eglinton West (110)","Kennedy Park (124)","Kensington-Chinatown (78)","Kingsview Village-The Westway (6)","Kingsway South (15)","L'Amoreaux West (147)","Lambton Baby Point (114)","Lansing-Westgate (38)","Lawrence Park North (105)","Lawrence Park South (103)","Leaside-Bennington (56)","Little Portugal (84)","Long Branch (19)","Malvern East (146)","Malvern West (145)","Maple Leaf (29)","Markland Wood (12)","Milliken (130)","Mimico-Queensway (160)","Morningside (135)","Morningside Heights (144)","Moss Park (73)","Mount Dennis (115)","Mount Olive-Silverstone-Jamestown (2)","Mount Pleasant East (99)","New Toronto (18)","Newtonbrook East (50)","Newtonbrook West (36)","North Riverdale (68)","North St.James Town (74)","North Toronto (173)","O'Connor-Parkview (54)","Oakdale-Beverley Heights (154)","Oakridge (121)","Oakwood Village (107)","Old East York (58)","Palmerston-Little Italy (80)","Parkwoods-O'Connor Hills (149)","Pelmo Park-Humberlea (23)","Playter Estates-Danforth (67)","Pleasant View (46)","Princess-Rosethorn (10)","Regent Park (72)","Rexdale-Kipling (4)","Rockcliffe-Smythe (111)","Roncesvalles (86)","Rosedale-Moore Park (98)","Runnymede-Bloor West Village (89)","Rustic (28)","Scarborough Village (139)","South Eglinton-Davisville (174)","South Parkdale (85)","South Riverdale (70)","St Lawrence-East Bayfront-The Islands (166)","St.Andrew-Windfields (40)","Steeles (116)","Stonegate-Queensway (16)","Tam O'Shanter-Sullivan (118)","Taylor-Massey (61)","The Beaches (63)","Thistletown-Beaumond Heights (3)","Thorncliffe Park (55)","Trinity-Bellwoods (81)","University (79)","Victoria Village (43)","Wellington Place (164)","West Hill (136)","West Humber-Clairville (1)","West Queen West (162)","West Rouge (143)","Westminster-Branson (35)","Weston (113)","Weston-Pelham Park (91)","Wexford/Maryvale (119)","Willowdale West (37)","Willowridge-Martingrove-Richview (7)","Woburn North (142)","Woodbine Corridor (64)","Woodbine-Lumsden (60)","Wychwood (94)","Yonge-Bay Corridor (170)","Yonge-Doris (151)","Yonge-Eglinton (100)","Yonge-St.Clair (97)","York University Heights (27)","Yorkdale-Glen Park (31)"],"points":[[43.685,-79.3928,2004,2,114],[43.7818,-79.2339,2004,0,144],[43.8105,-79.2056,2004,0,81],[43.823,-79.205,2004,0,88],[43.6705,-79.4344,2004,0,67],[43.7209,-79.5086,2004,1,100],[43.7209,-79.5086,2004,1,100],[43.7431,-79.5929,2004,2,91],[43.7224,-79.509,2004,0,100],[43.808,-79.2665,2004,0,0],[43.6959,-79.3288,2004,0,103],[43.8163,-79.2276,2004,0,88],[43.7001,-79.2867,2004,0,25],[43.768,-79.2417,2004,1,144],[43.7097,-79.4275,2004,2,10],[43.7598,-79.2252,2004,2,50],[43.6583,-79.371,2004,2,89],[43.7251,-79.5506,2004,0,40],[43.7353,-79.5792,2004,0,91],[43.7692,-79.5187,2004,0,15],[43.5943,-79.5441,2004,1,2],[43.7102,-79.457,2004,2,153],[43.6601,-79.363,2004,0,110],[43.7368,-79.578,2004,2,128],[43.7147,-79.4794,2004,0,83],[43.6425,-79.4387,2004,2,113],[43.6604,-79.3733,2004,2,89],[43.636,-79.4281,2004,0,119],[43.6545,-79.3694,2004,1,89],[43.7112,-79.5351,2004,0,106],[43.7722,-79.5227,2004,0,15],[43.6995,-79.2758,2004,1,101],[43.6301,-79.4852,2004,1,124],[43.7084,-79.5053,2004,1,116],[43.7675,-79.4124,2004,1,149],[43.7919,-79.236,2004,2,81],[43.8009,-79.3563,2004,0,58],[43.6632,-79.4676,2004,2,66],[43.6507,-79.3667,2004,0,89],[43.6633,-79.4534,2004,2,67],[43.7029,-79.5038,2004,1,116],[43.7022,-79.4411,2004,1,17],[43.7938,-79.1578,2004,0,57],[43.6524,-79.3727,2004,2,89],[43.7506,-79.5491,2004,1,62],[43.7006,-79.5614,2004,0,71],[43.7322,-79.6133,2004,0,135],[43.7453,-79.4924,2004,2,152],[43.6606,-79.3373,2004,2,120],[43.7113,-79.5005,2004,0,116],[43.6519,-79.4729,2004,2,55],[43.701,-79.3786,2004,2,92],[43.6762,-79.4505,2004,2,28],[43.6693,-79.4287,2004,1,33],[43.6693,-79.4287,2004,1,33],[43.782,-79.1693,2004,2,23],[43.6959,-79.3288,2004,1,103],[43.7522,-79.385,2004,1,122],[43.6576,-79.4018,2004,1,131],[43.7087,-79.309,2004,1,99],[43.7308,-79.2565,2004,0,69],[43.6607,-79.3789,2004,0,35],[43.7126,-79.3278,2004,0,46],[43.7354,-79.2359,2004,1,27],[43.8274,-79.2652,2005,1,85],[43.6654,-79.4244,2005,1,33],[43.6429,-79.4077,2005,0,136],[43.6429,-79.4077,2005,0,136],[43.8072,-79.3321,2005,2,123],[43.7732,-79.5214,2005,2,15],[43.6703,-79.4558,2005,2,140],[43.7694,-79.2823,2005,0,32],[43.7536,-79.5871,2005,0,91],[43.7694,-79.2823,2005,0,32],[43.6673,-79.3738,2005,0,97],[43.6133,-79.4918,2005,2,86],[43.786,-79.4459,2005,0,95],[43.741,-79.3563,2005,0,5],[43.6239,-79.4982,2005,1,124],[43.6619,-79.3794,2005,0,24],[43.6853,-79.2813,2005,0,14],[43.6372,-79.436,2005,0,119],[43.6424,-79.384,2005,2,53],[43.7514,-79.5529,2005,0,61],[43.8064,-79.2806,2005,1,0],[43.6599,-79.4353,2005,0,67],[43.7552,-79.5153,2005,1,49],[43.6795,-79.3418,2005,0,29],[43.6674,-79.3816,2005,0,24],[43.7828,-79.2449,2005,0,1],[43.7587,-79.1906,2005,0,134],[43.7397,-79.5097,2005,1,49],[43.6897,-79.2949,2005,0,37],[43.7668,-79.5218,2005,0,15],[43.7208,-79.4409,2005,1,41],[43.6664,-79.4381,2005,0,33],[43.7462,-79.5686,2005,0,62],[43.7698,-79.1917,2005,2,134],[43.6946,-79.2725,2005,2,101],[43.6806,-79.4821,2005,0,112],[43.7434,-79.3258,2005,2,105],[43.7201,-79.441,2005,0,41],[43.7968,-79.3158,2005,0,38],[43.6577,-79.3802,2005,0,35],[43.734,-79.5826,2005,0,91],[43.7985,-79.3317,2005,0,73],[43.6657,-79.3755,2005,0,20],[43.6657,-79.3755,2005,0,20],[43.6958,-79.5206,2005,0,60],[43.6671,-79.3747,2005,0,20],[43.7187,-79.3349,2005,0,46],[43.7581,-79.2666,2005,2,13],[43.6017,-79.5082,2005,2,93],[43.7428,-79.2205,2005,0,117],[43.7391,-79.5095,2005,0,49],[43.6562,-79.3701,2005,2,89],[43.7405,-79.3429,2005,1,5],[43.705,-79.5013,2005,0,116],[43.6352,-79.3992,2005,0,48],[43.7672,-79.5147,2005,0,15],[43.7519,-79.5163,2005,0,49],[43.7273,-79.5493,2005,0,40],[43.7273,-79.5493,2005,0,40],[43.6375,-79.4347,2005,0,119],[43.7273,-79.5493,2005,0,40],[43.7361,-79.44,2005,1,26],[43.6945,-79.3353,2005,2,103],[43.7704,-79.1626,2005,1,134],[43.7387,-79.5885,2005,0,91],[43.7368,-79.5917,2005,0,91],[43.7368,-79.5917,2005,0,91],[43.7985,-79.3317,2005,0,73],[43.7153,-79.3016,2005,2,99],[43.6397,-79.4324,2005,2,119],[43.6973,-79.4428,2005,0,17],[43.7576,-79.4085,2005,1,4],[43.6807,-79.4636,2005,0,140],[43.7418,-79.5933,2005,0,91],[43.7455,-79.2779,2005,1,32],[43.6596,-79.4487,2005,0,67],[43.7071,-79.4268,2005,2,47],[43.7519,-79.5167,2005,0,49],[43.6846,-79.3177,2005,0,145],[43.6963,-79.4473,2006,0,17],[43.7352,-79.4149,2006,2,10],[43.7451,-79.5017,2006,0,49],[43.7187,-79.3349,2006,1,46],[43.7968,-79.3304,2006,1,73],[43.7968,-79.3304,2006,1,73],[43.7968,-79.3304,2006,1,73],[43.6929,-79.2925,2006,2,126],[43.7927,-79.1744,2006,2,57],[43.7479,-79.5452,2006,0,62],[43.7432,-79.2189,2006,0,117],[43.6673,-79.3738,2006,0,97],[43.6876,-79.4909,2006,0,90],[43.7485,-79.5071,2006,0,49],[43.7506,-79.5491,2006,2,61],[43.7296,-79.4715,2006,1,34],[43.781,-79.3443,2006,1,31],[43.7186,-79.3256,2006,0,46],[43.6015,-79.5089,2006,1,93],[43.6834,-79.3236,2006,1,29],[43.6526,-79.3941,2006,1,70],[43.6926,-79.2937,2006,2,126],[43.6862,-79.4209,2006,2,63],[43.7606,-79.2157,2006,0,50],[43.6823,-79.3327,2006,2,29],[43.6955,-79.5073,2006,0,139],[43.7429,-79.4859,2006,1,34],[43.7165,-79.5023,2006,0,116],[43.6876,-79.4909,2006,1,90],[43.7191,-79.5082,2006,1,100],[43.8025,-79.2245,2006,0,82],[43.6667,-79.3813,2006,2,24],[43.6474,-79.3679,2006,0,121],[43.6772,-79.4719,2006,0,66],[43.6009,-79.5448,2006,0,2],[43.6549,-79.3759,2006,0,35],[43.8298,-79.2265,2006,0,88],[43.6879,-79.492,2006,0,90],[43.8298,-79.2265,2006,0,88],[43.7322,-79.5921,2006,1,135],[43.7138,-79.3106,2006,1,99],[43.7138,-79.3106,2006,0,99],[43.8078,-79.2156,2006,2,81],[43.6387,-79.4366,2006,2,119],[43.6591,-79.3821,2006,1,148],[43.6591,-79.3821,2006,1,148],[43.8023,-79.301,2006,0,38],[43.8074,-79.3256,2006,1,123],[43.7705,-79.2404,2006,2,144],[43.6386,-79.4291,2006,0,119],[43.7102,-79.2565,2006,2,14],[43.663,-79.3831,2006,2,24],[43.7588,-79.5697,2006,0,61],[43.6474,-79.5601,2006,2,65],[43.7198,-79.3006,2006,0,132],[43.6662,-79.3635,2006,1,20],[43.7279,-79.3005,2006,2,141],[43.7893,-79.1943,2006,1,57],[43.6277,-79.4963,2006,2,124],[43.6486,-79.3866,2006,0,133],[43.7153,-79.3016,2006,1,132],[43.7153,-79.3016,2006,1,132],[43.8094,-79.2286,2006,0,82],[43.6493,-79.4845,2006,2,56],[43.7965,-79.1971,2006,2,88],[43.6428,-79.3938,2006,0,53],[43.6624,-79.3587,2006,2,110],[43.639,-79.4274,2006,0,119],[43.7282,-79.5745,2006,1,111],[43.7619,-79.5188,2006,0,15],[43.8,-79.2282,2007,0,82],[43.7124,-79.3245,2007,0,46],[43.6998,-79.5154,2007,2,139],[43.7822,-79.2672,2007,0,1],[43.678,-79.4778,2007,1,112],[43.7224,-79.2279,2007,0,27],[43.6439,-79.369,2007,2,121],[43.7255,-79.5132,2007,1,100],[43.6415,-79.5557,2007,1,65],[43.7269,-79.2915,2007,1,25],[43.7488,-79.5483,2007,0,62],[43.6927,-79.4408,2007,0,102],[43.7805,-79.4124,2007,2,149],[43.7519,-79.5167,2007,1,49],[43.6682,-79.3696,2007,0,20],[43.7536,-79.5871,2007,0,91],[43.761,-79.2291,2007,2,144],[43.7551,-79.4405,2007,1,6],[43.6651,-79.3543,2007,0,96],[43.7328,-79.2646,2007,1,69],[43.7167,-79.5277,2007,0,100],[43.6778,-79.3507,2007,1,107],[43.6702,-79.3868,2007,2,24],[43.7826,-79.205,2007,2,87],[43.8043,-79.1795,2007,0,137],[43.7268,-79.5521,2007,2,40],[43.7087,-79.3888,2007,0,92],[43.6497,-79.4013,2007,0,70],[43.7418,-79.5401,2007,0,62],[43.7518,-79.3496,2007,0,5],[43.6516,-79.3627,2007,2,89],[43.653,-79.3979,2007,2,70],[43.7599,-79.3187,2007,1,45],[43.7355,-79.5783,2007,0,128],[43.6893,-79.4593,2007,2,21],[43.8241,-79.2178,2007,1,88],[43.8241,-79.2178,2007,1,88],[43.6594,-79.366,2007,1,110],[43.7205,-79.4492,2007,0,153],[43.7977,-79.1538,2007,0,137],[43.7977,-79.1538,2007,0,137],[43.762,-79.1947,2007,1,134],[43.7795,-79.233,2007,1,144],[43.6923,-79.4403,2007,0,102],[43.6697,-79.3758,2007,0,97],[43.6482,-79.3887,2007,0,133],[43.7414,-79.5052,2007,0,49],[43.8184,-79.2119,2007,0,88],[43.6654,-79.4645,2007,2,66],[43.7389,-79.2384,2007,1,39],[43.7338,-79.5935,2007,0,135],[43.663,-79.3623,2007,0,110],[43.6457,-79.4112,2007,1,130],[43.7688,-79.5204,2007,0,15],[43.7032,-79.3466,2007,1,129],[43.7281,-79.2292,2007,2,27],[43.6939,-79.2841,2007,0,101],[43.8051,-79.2834,2007,2,0],[43.708,-79.2874,2007,2,25],[43.683,-79.4415,2007,2,102],[43.7066,-79.5048,2007,2,116],[43.7482,-79.2815,2007,1,32],[43.6606,-79.3821,2007,0,35],[43.7646,-79.3447,2007,2,45],[43.7548,-79.517,2007,0,49],[43.7374,-79.4907,2007,1,34],[43.6714,-79.4884,2007,0,112],[43.6805,-79.4312,2007,0,147],[43.7501,-79.5113,2007,0,49],[43.757,-79.3102,2007,0,141],[43.8093,-79.3622,2007,2,58],[43.6662,-79.3529,2007,0,96],[43.6468,-79.5305,2007,0,43],[43.7491,-79.5156,2007,1,49],[43.6565,-79.3669,2007,0,89],[43.7836,-79.2993,2007,0,125],[43.7947,-79.2349,2007,0,82],[43.7105,-79.309,2007,1,99],[43.7672,-79.5147,2007,0,15],[43.7848,-79.1954,2007,0,87],[43.7744,-79.2535,2007,1,13],[43.8121,-79.2124,2007,0,81],[43.8179,-79.211,2007,0,88],[43.6583,-79.3595,2007,0,110],[43.7536,-79.5871,2007,1,91],[43.7536,-79.5871,2007,1,91],[43.7089,-79.317,2008,1,99],[43.6694,-79.3864,2008,0,24],[43.6661,-79.3494,2008,0,120],[43.7249,-79.5096,2008,0,100],[43.7448,-79.2447,2008,0,39],[43.7448,-79.2447,2008,0,39],[43.8136,-79.2305,2008,0,82],[43.7637,-79.2114,2008,0,50],[43.6479,-79.4092,2008,2,130],[43.686,-79.3064,2008,0,37],[43.7517,-79.4567,2008,2,26],[43.7191,-79.4482,2008,0,153],[43.6524,-79.5722,2008,1,44],[43.6648,-79.3416,2008,0,120],[43.662,-79.4459,2008,1,67],[43.6679,-79.4656,2008,1,66],[43.745,-79.2197,2008,1,117],[43.745,-79.2197,2008,2,117],[43.7313,-79.3352,2008,1,5],[43.7313,-79.3352,2008,2,5],[43.8105,-79.214,2008,0,81],[43.7841,-79.2972,2008,0,125],[43.7166,-79.5926,2008,2,135],[43.7167,-79.2993,2008,0,132],[43.645,-79.4095,2008,0,136],[43.645,-79.4095,2008,0,136],[43.6717,-79.4937,2008,0,112],[43.6965,-79.2973,2008,2,126],[43.7001,-79.2867,2008,2,25],[43.7509,-79.3113,2008,0,141],[43.6891,-79.3945,2008,1,151],[43.7848,-79.1954,2008,0,87],[43.7979,-79.1528,2008,0,137],[43.6063,-79.5459,2008,0,2],[43.6063,-79.5459,2008,0,2],[43.6063,-79.5459,2008,0,2],[43.7148,-79.5106,2008,0,106],[43.6897,-79.4772,2008,0,68],[43.6562,-79.3701,2008,1,89],[43.6702,-79.3132,2008,1,145],[43.6442,-79.4354,2008,2,113],[43.7874,-79.2573,2008,0,1],[43.6493,-79.3569,2008,2,121],[43.7645,-79.4388,2008,0,138],[43.8052,-79.2267,2008,0,82],[43.6524,-79.4007,2008,2,70],[43.7659,-79.3792,2008,1,8],[43.7521,-79.5424,2008,1,61],[43.6914,-79.4695,2008,0,11],[43.7216,-79.4809,2008,0,83],[43.7619,-79.5188,2008,0,15],[43.7817,-79.2874,2008,1,1],[43.7555,-79.5141,2008,0,49],[43.7347,-79.4902,2008,2,34],[43.684,-79.5115,2008,0,60],[43.7206,-79.5141,2008,0,100],[43.6334,-79.3995,2008,2,48],[43.8076,-79.1668,2008,1,137],[43.8076,-79.1668,2008,1,137],[43.7418,-79.2252,2008,0,117],[43.6633,-79.3302,2008,0,120],[43.7541,-79.4401,2008,0,26],[43.7708,-79.2179,2008,1,87],[43.7708,-79.2179,2008,1,87],[43.7708,-79.2179,2008,1,87],[43.6531,-79.5726,2008,2,42],[43.7421,-79.3098,2008,0,141],[43.6015,-79.5089,2008,1,93],[43.6966,-79.472,2008,1,11],[43.7329,-79.2789,2008,2,64],[43.7514,-79.5529,2009,0,61],[43.7409,-79.3553,2009,0,5],[43.7186,-79.3256,2009,2,46],[43.6707,-79.4607,2009,1,140],[43.6885,-79.4743,2009,0,68],[43.6984,-79.5113,2009,0,139],[43.7856,-79.2063,2009,0,87],[43.766,-79.5116,2009,0,15],[43.6897,-79.4772,2009,0,11],[43.7532,-79.2763,2009,0,32],[43.7573,-79.5312,2009,1,15],[43.7259,-79.2621,2009,1,69],[43.6659,-79.3342,2009,1,120],[43.684,-79.4724,2009,0,68],[43.6845,-79.4988,2009,0,90],[43.6639,-79.5035,2009,0,74],[43.65,-79.437,2009,1,79],[43.6683,-79.3202,2009,2,51],[43.668,-79.5004,2009,0,112],[43.6837,-79.4824,2009,1,112],[43.6837,-79.4824,2009,2,112],[43.6586,-79.3509,2009,1,120],[43.6958,-79.5522,2009,1,71],[43.7157,-79.4676,2009,2,153],[43.6453,-79.3525,2009,1,120],[43.6453,-79.3525,2009,1,120],[43.7348,-79.5107,2009,2,49],[43.7716,-79.2859,2009,2,32],[43.7938,-79.1281,2009,0,137],[43.7837,-79.2988,2009,1,125],[43.6659,-79.4075,2009,0,131],[43.6719,-79.3954,2009,0,3],[43.755,-79.6064,2009,0,135],[43.6105,-79.4946,2009,0,86],[43.7354,-79.2544,2009,0,39],[43.7381,-79.593,2009,0,135],[43.7463,-79.5881,2009,0,91],[43.6724,-79.3382,2009,0,16],[43.6504,-79.3679,2009,0,121],[43.7913,-79.3691,2009,0,9],[43.7176,-79.2727,2009,2,69],[43.634,-79.4348,2009,0,119],[43.6507,-79.3773,2009,2,35],[43.7496,-79.4876,2009,0,152],[43.6747,-79.431,2009,0,147],[43.6804,-79.3454,2009,0,107],[43.7514,-79.4987,2009,0,152],[43.6727,-79.3991,2009,1,3],[43.6651,-79.3543,2009,2,96],[43.6659,-79.4075,2009,1,131],[43.6915,-79.4389,2009,0,102],[43.6882,-79.5506,2009,0,71],[43.6657,-79.3877,2009,0,7],[43.7689,-79.2665,2009,0,13],[43.7157,-79.5047,2009,0,116],[43.6673,-79.3738,2009,2,97],[43.7568,-79.568,2009,0,61],[43.7024,-79.5238,2009,0,139],[43.7177,-79.523,2009,0,100],[43.6656,-79.4986,2009,1,115],[43.6583,-79.3982,2009,2,70],[43.6656,-79.4789,2009,0,66],[43.6651,-79.3543,2010,2,96],[43.8119,-79.2112,2010,0,81],[43.6503,-79.3982,2010,2,70],[43.762,-79.3171,2010,1,141],[43.6629,-79.3743,2010,1,20],[43.6984,-79.5026,2010,0,19],[43.7157,-79.5047,2010,0,116],[43.7381,-79.238,2010,2,39],[43.6634,-79.3097,2010,2,120],[43.7654,-79.1995,2010,0,134],[43.7665,-79.3134,2010,2,141],[43.655,-79.4534,2010,2,56],[43.6549,-79.3679,2010,2,89],[43.6849,-79.4338,2010,0,102],[43.6654,-79.4434,2010,2,67],[43.7975,-79.3123,2010,1,38],[43.6912,-79.4704,2010,0,11],[43.7668,-79.2068,2010,2,87],[43.64,-79.4745,2010,1,56],[43.7394,-79.5132,2010,2,49],[43.6995,-79.5029,2010,2,19],[43.68,-79.4158,2010,1,22],[43.5993,-79.5118,2010,2,93],[43.6942,-79.5586,2010,1,71],[43.6761,-79.5059,2010,1,112],[43.7448,-79.4864,2010,0,34],[43.6684,-79.402,2010,1,3],[43.7559,-79.2667,2010,0,13],[43.7388,-79.3084,2010,2,141],[43.6523,-79.3979,2010,0,70],[43.7153,-79.3296,2010,0,46],[43.7553,-79.2467,2010,1,13],[43.7874,-79.2591,2010,0,1],[43.7403,-79.5069,2010,0,49],[43.7321,-79.6115,2010,0,135],[43.7187,-79.3349,2010,1,46],[43.6659,-79.3686,2010,2,20],[43.6697,-79.3758,2010,0,97],[43.6447,-79.5308,2010,0,43],[43.7243,-79.4396,2010,0,41],[43.6514,-79.4402,2010,1,36],[43.6663,-79.4736,2010,2,66],[43.708,-79.3413,2010,2,129],[43.7593,-79.232,2010,0,144],[43.7619,-79.5188,2010,0,15],[43.6964,-79.4902,2010,2,19],[43.6868,-79.5131,2010,1,60],[43.6984,-79.5113,2010,0,139],[43.6984,-79.5113,2010,0,139],[43.7579,-79.5155,2010,0,15],[43.6337,-79.4333,2010,0,119],[43.6603,-79.3591,2010,0,110],[43.6603,-79.3591,2010,0,110],[43.7024,-79.277,2010,0,101],[43.6576,-79.362,2010,0,110],[43.6637,-79.3537,2010,1,120],[43.7717,-79.4146,2010,0,142],[43.7873,-79.353,2010,0,31],[43.7411,-79.5034,2010,0,49],[43.761,-79.2291,2010,0,144],[43.6447,-79.3918,2010,2,133],[43.6612,-79.3581,2010,0,110],[43.684,-79.3002,2010,2,37],[43.6714,-79.4884,2010,0,112],[43.708,-79.3413,2010,2,129],[43.6481,-79.3997,2011,1,133],[43.7329,-79.2789,2011,0,64],[43.762,-79.1947,2011,2,134],[43.6747,-79.3966,2011,2,3],[43.7049,-79.4375,2011,2,17],[43.6663,-79.3783,2011,2,20],[43.7506,-79.5491,2011,0,61],[43.7496,-79.4876,2011,1,152],[43.6934,-79.4833,2011,0,11],[43.7596,-79.2212,2011,0,50],[43.6973,-79.5094,2011,0,139],[43.7919,-79.2304,2011,2,81],[43.7981,-79.2176,2011,0,81],[43.6649,-79.5015,2011,0,74],[43.6672,-79.4278,2011,2,33],[43.6958,-79.5522,2011,0,71],[43.6369,-79.4373,2011,2,119],[43.7351,-79.2556,2011,0,39],[43.6672,-79.3126,2011,0,127],[43.6866,-79.3249,2011,2,29],[43.7654,-79.5027,2011,2,152],[43.7134,-79.5598,2011,0,111],[43.7931,-79.3314,2011,0,73],[43.7388,-79.5934,2011,0,91],[43.7525,-79.5165,2011,0,49],[43.7289,-79.3044,2011,1,141],[43.7425,-79.2221,2011,1,117],[43.6883,-79.4931,2011,2,90],[43.6526,-79.5632,2011,0,65],[43.6915,-79.5073,2011,0,90],[43.7263,-79.4837,2011,1,34],[43.7431,-79.4942,2011,0,34],[43.7412,-79.4364,2011,0,26],[43.6649,-79.5015,2011,0,74],[43.7725,-79.2498,2011,2,144],[43.7074,-79.2683,2011,0,25],[43.6472,-79.4159,2011,0,130],[43.6412,-79.4228,2011,2,79],[43.7167,-79.2993,2011,0,132],[43.6944,-79.3006,2011,0,126],[43.7634,-79.5098,2011,0,15],[43.7126,-79.2634,2011,2,25],[43.6485,-79.5761,2011,0,44],[43.73,-79.5086,2011,0,100],[43.6524,-79.323,2011,0,120],[43.7825,-79.4075,2011,1,94],[43.7029,-79.5038,2011,2,116],[43.7394,-79.4238,2011,1,10],[43.6624,-79.3587,2011,2,110],[43.7641,-79.2056,2011,0,50],[43.6529,-79.3982,2011,1,70],[43.7061,-79.3657,2012,2,78],[43.6386,-79.4171,2012,1,48],[43.7279,-79.2828,2012,0,25],[43.7301,-79.2779,2012,0,64],[43.8056,-79.221,2012,0,82],[43.6543,-79.4373,2012,0,36],[43.7575,-79.4254,2012,0,75],[43.7575,-79.4254,2012,0,75],[43.7845,-79.3152,2012,2,73],[43.7663,-79.4093,2012,2,149],[43.6494,-79.5196,2012,1,72],[43.6727,-79.4876,2012,0,112],[43.7325,-79.3059,2012,1,141],[43.6576,-79.4652,2012,2,55],[43.7226,-79.4418,2012,0,41],[43.7032,-79.2795,2012,2,101],[43.6979,-79.4032,2012,0,150],[43.6649,-79.5015,2012,0,74],[43.6507,-79.3707,2012,2,89],[43.7865,-79.1553,2012,0,23],[43.6541,-79.38,2012,0,35],[43.6541,-79.38,2012,0,35],[43.6552,-79.4183,2012,0,104],[43.7694,-79.2823,2012,0,32],[43.7559,-79.4039,2012,0,4],[43.6784,-79.3584,2012,2,107],[43.6333,-79.5827,2012,2,84],[43.6491,-79.5583,2012,0,65],[43.7649,-79.1849,2012,0,134],[43.7649,-79.1849,2012,0,134],[43.6889,-79.504,2012,0,90],[43.7195,-79.4439,2012,0,41],[43.78,-79.2543,2012,2,1],[43.7672,-79.5147,2012,0,15],[43.8078,-79.2156,2012,2,81],[43.7279,-79.2828,2012,2,25],[43.6789,-79.298,2012,0,37],[43.8092,-79.2061,2012,0,81],[43.7022,-79.4411,2012,2,17],[43.7471,-79.5151,2012,0,49],[43.734,-79.5826,2012,0,91],[43.734,-79.5826,2012,0,91],[43.7579,-79.5155,2012,0,15],[43.7735,-79.2391,2012,2,144],[43.6637,-79.3801,2012,2,24],[43.6653,-79.3712,2012,1,20],[43.7859,-79.214,2012,0,87],[43.7205,-79.4492,2012,0,153],[43.6369,-79.4373,2012,1,119],[43.6883,-79.4931,2012,0,90],[43.6567,-79.4065,2012,0,131],[43.7364,-79.581,2012,2,91],[43.6797,-79.3143,2012,2,145],[43.7237,-79.3247,2012,1,46],[43.6333,-79.5827,2012,0,84],[43.7336,-79.4837,2012,0,34],[43.6673,-79.3738,2012,1,97],[43.7777,-79.4947,2013,1,152],[43.6603,-79.3591,2013,0,110],[43.6703,-79.4238,2013,2,33],[43.6757,-79.5684,2013,2,143],[43.7863,-79.3563,2013,2,31],[43.8157,-79.3335,2013,2,123],[43.8157,-79.3335,2013,2,123],[43.6326,-79.4249,2013,0,48],[43.7519,-79.5167,2013,0,49],[43.7325,-79.5864,2013,0,91],[43.7684,-79.5423,2013,0,61],[43.693,-79.4553,2013,1,21],[43.7265,-79.5702,2013,2,111],[43.7438,-79.3022,2013,2,141],[43.6634,-79.3721,2013,0,20],[43.6444,-79.4001,2013,0,133],[43.7247,-79.4571,2013,0,153],[43.6624,-79.3587,2013,2,110],[43.8188,-79.215,2013,0,88],[43.7575,-79.4254,2013,1,75],[43.7401,-79.5183,2013,2,49],[43.6921,-79.2637,2013,1,14],[43.7125,-79.3004,2013,2,99],[43.651,-79.4214,2013,0,130],[43.6806,-79.4821,2013,2,112],[43.8219,-79.2198,2013,0,88],[43.8106,-79.2816,2013,2,0],[43.7697,-79.4108,2013,0,149],[43.6829,-79.3572,2013,1,18],[43.7531,-79.4502,2013,2,26],[43.6583,-79.371,2013,2,89],[43.7816,-79.416,2013,2,94],[43.6439,-79.4098,2013,2,136],[43.6426,-79.5808,2013,1,84],[43.6426,-79.5808,2013,1,84],[43.6426,-79.5808,2013,1,84],[43.7519,-79.5163,2013,0,49],[43.6383,-79.471,2013,0,56],[43.7213,-79.5457,2013,0,40],[43.7492,-79.5104,2013,0,49],[43.7492,-79.5104,2013,0,49],[43.7046,-79.5283,2013,0,139],[43.806,-79.3673,2013,1,58],[43.6834,-79.3236,2013,1,29],[43.6763,-79.5704,2013,0,143],[43.6918,-79.4677,2013,1,11],[43.6565,-79.3669,2013,0,89],[43.6504,-79.3846,2013,1,148],[43.7025,-79.5195,2013,1,139],[43.6551,-79.399,2013,2,70],[43.6599,-79.3638,2013,2,110],[43.6738,-79.4224,2013,2,147],[43.6789,-79.298,2013,0,37],[43.751,-79.5858,2013,0,91],[43.7302,-79.3952,2013,1,76],[43.7115,-79.5101,2013,2,106],[43.8243,-79.2722,2013,2,85],[43.6673,-79.3738,2014,2,97],[43.7591,-79.2896,2014,2,32],[43.6946,-79.5173,2014,0,60],[43.7695,-79.2204,2014,2,50],[43.6543,-79.3788,2014,2,35],[43.7029,-79.2995,2014,1,99],[43.7708,-79.3019,2014,2,141],[43.7337,-79.4044,2014,0,76],[43.6088,-79.5537,2014,0,2],[43.7397,-79.5803,2014,1,91],[43.7187,-79.3349,2014,0,46],[43.6329,-79.5216,2014,1,43],[43.6804,-79.3308,2014,2,51],[43.6624,-79.3513,2014,1,120],[43.761,-79.2291,2014,1,144],[43.6857,-79.3092,2014,0,37],[43.6857,-79.3092,2014,0,37],[43.6685,-79.4524,2014,0,140],[43.6645,-79.368,2014,0,20],[43.8191,-79.213,2014,0,88],[43.6968,-79.4453,2014,0,102],[43.6745,-79.3272,2014,0,51],[43.8097,-79.29,2014,2,0],[43.6582,-79.3724,2014,0,89],[43.7191,-79.4482,2014,0,153],[43.7839,-79.3271,2014,2,73],[43.6512,-79.5724,2014,1,44],[43.6845,-79.4988,2014,0,90],[43.644,-79.3945,2014,0,133],[43.6617,-79.4269,2014,2,33],[43.6682,-79.3696,2014,2,20],[43.7029,-79.5038,2014,0,116],[43.6893,-79.2968,2014,1,37],[43.647,-79.5303,2014,2,43],[43.7601,-79.3954,2014,0,122],[43.7876,-79.3516,2014,2,31],[43.7598,-79.2252,2014,0,50],[43.7622,-79.5006,2014,0,152],[43.7468,-79.5838,2014,1,91],[43.6817,-79.3313,2014,1,29],[43.7428,-79.2205,2014,0,117],[43.6961,-79.445,2014,1,102],[43.6789,-79.4741,2014,0,66],[43.7007,-79.5455,2014,0,71],[43.7007,-79.5455,2014,0,71],[43.6572,-79.3638,2014,0,110],[43.7907,-79.3612,2014,2,31],[43.6685,-79.439,2014,2,67],[43.7429,-79.4859,2014,0,34],[43.691,-79.4715,2014,0,68],[43.6552,-79.386,2014,0,148],[43.708,-79.3413,2014,1,129],[43.708,-79.3413,2014,1,129],[43.708,-79.3413,2014,1,129],[43.6673,-79.3738,2014,1,97],[43.7455,-79.2548,2014,1,12],[43.6563,-79.4682,2014,1,55],[43.6431,-79.4244,2014,2,79],[43.6624,-79.3767,2015,1,24],[43.7421,-79.5952,2015,2,135],[43.7813,-79.4127,2015,1,94],[43.7205,-79.4492,2015,0,153],[43.6521,-79.4047,2015,0,70],[43.7126,-79.2622,2015,2,25],[43.6839,-79.3209,2015,0,145],[43.6839,-79.3209,2015,0,145],[43.7013,-79.5487,2015,0,71],[43.6205,-79.4833,2015,2,59],[43.6763,-79.5704,2015,1,143],[43.7325,-79.5864,2015,0,91],[43.6956,-79.3012,2015,2,126],[43.6786,-79.4398,2015,2,28],[43.6921,-79.2637,2015,1,14],[43.763,-79.1825,2015,1,134],[43.6655,-79.4524,2015,2,67],[43.6831,-79.3248,2015,0,29],[43.6598,-79.4477,2015,0,67],[43.7577,-79.2353,2015,1,144],[43.6895,-79.3124,2015,1,146],[43.7577,-79.2353,2015,0,144],[43.6519,-79.3778,2015,1,35],[43.6726,-79.4941,2015,2,112],[43.6412,-79.4228,2015,0,79],[43.6412,-79.4228,2015,0,79],[43.7325,-79.5864,2015,0,91],[43.6686,-79.4485,2015,2,67],[43.73,-79.2268,2015,1,27],[43.6703,-79.3704,2015,1,97],[43.6326,-79.4249,2015,0,48],[43.6326,-79.4249,2015,0,48],[43.676,-79.4627,2015,1,140],[43.6543,-79.3832,2015,0,148],[43.6587,-79.3695,2015,0,89],[43.7141,-79.5041,2015,0,116],[43.6782,-79.4997,2015,1,112],[43.7662,-79.1964,2015,1,134],[43.7896,-79.2121,2015,1,87],[43.7936,-79.1546,2015,0,57],[43.751,-79.2223,2015,2,50],[43.6868,-79.5956,2015,0,135],[43.668,-79.3858,2015,0,24],[43.7167,-79.3553,2015,0,78],[43.7138,-79.273,2015,2,25],[43.6804,-79.3119,2015,2,145],[43.6673,-79.3738,2015,1,97],[43.778,-79.311,2015,1,125],[43.7318,-79.6041,2015,0,135],[43.697,-79.2854,2015,2,101],[43.7433,-79.5821,2015,0,128],[43.6473,-79.3928,2015,0,133],[43.7761,-79.3412,2015,0,54],[43.6473,-79.3797,2015,1,148],[43.708,-79.3413,2015,2,129],[43.756,-79.572,2015,0,61],[43.6601,-79.3819,2015,1,35],[43.6862,-79.4209,2015,2,63],[43.7018,-79.3973,2015,2,150],[43.6931,-79.2913,2016,0,126],[43.7965,-79.4105,2016,2,94],[43.6,-79.5086,2016,0,93],[43.672,-79.5435,2016,0,109],[43.798,-79.3336,2016,0,73],[43.7716,-79.2536,2016,0,13],[43.7082,-79.4658,2016,0,153],[43.7364,-79.581,2016,2,91],[43.6558,-79.3993,2016,0,70],[43.6558,-79.3993,2016,0,70],[43.6524,-79.5722,2016,1,44],[43.8066,-79.2186,2016,2,81],[43.8066,-79.2186,2016,2,81],[43.8066,-79.2186,2016,2,81],[43.8066,-79.2186,2016,2,81],[43.716,-79.305,2016,2,132],[43.7029,-79.5038,2016,1,116],[43.7438,-79.2118,2016,2,117],[43.7065,-79.2895,2016,1,25],[43.6926,-79.5175,2016,0,60],[43.745,-79.2197,2016,0,117],[43.6524,-79.3907,2016,2,70],[43.7972,-79.3024,2016,0,38],[43.7153,-79.5108,2016,2,106],[43.6623,-79.3406,2016,0,120],[43.6558,-79.3634,2016,0,110],[43.7485,-79.4994,2016,2,152],[43.6702,-79.3868,2016,0,24],[43.6118,-79.4965,2016,0,86],[43.7052,-79.5294,2016,2,139],[43.6831,-79.3248,2016,0,29],[43.6662,-79.3529,2016,2,96],[43.708,-79.3413,2016,2,129],[43.7584,-79.3129,2016,0,141],[43.7584,-79.3129,2016,0,141],[43.732,-79.5894,2016,0,91],[43.732,-79.5894,2016,0,91],[43.6674,-79.3816,2016,2,24],[43.7427,-79.5403,2016,0,62],[43.7067,-79.3983,2016,0,118],[43.6572,-79.404,2016,0,70],[43.6572,-79.404,2016,0,70],[43.6491,-79.4379,2016,2,79],[43.7378,-79.5201,2016,0,49],[43.6505,-79.3719,2016,2,35],[43.753,-79.2581,2016,0,12],[43.6694,-79.3825,2016,1,24],[43.6771,-79.3349,2016,2,16],[43.6573,-79.3734,2016,2,89],[43.6419,-79.4127,2016,0,136],[43.7396,-79.2228,2016,2,117],[43.7396,-79.2228,2016,2,117],[43.7396,-79.2228,2016,2,117],[43.6601,-79.3522,2016,0,120],[43.6374,-79.4253,2016,0,119],[43.7685,-79.5006,2016,1,152],[43.6702,-79.457,2016,2,140],[43.7744,-79.2536,2016,1,13],[43.7378,-79.6107,2016,0,135],[43.7006,-79.5177,2016,0,139],[43.7471,-79.6001,2016,0,135],[43.6995,-79.5564,2016,0,71],[43.7641,-79.2056,2016,0,87],[43.6555,-79.4126,2016,2,130],[43.726,-79.3135,2016,0,132],[43.7692,-79.5187,2016,0,15],[43.6621,-79.3531,2016,0,120],[43.7506,-79.4416,2016,2,26],[43.7559,-79.5243,2016,1,49],[43.6937,-79.3427,2016,0,103],[43.745,-79.2197,2016,0,117],[43.6527,-79.4317,2016,1,36],[43.7006,-79.5177,2016,0,139],[43.7013,-79.5487,2016,0,71],[43.6562,-79.3701,2016,1,89],[43.6549,-79.3679,2017,0,89],[43.7562,-79.5692,2017,0,61],[43.6121,-79.5158,2017,2,86],[43.6516,-79.3711,2017,0,89],[43.6632,-79.3615,2017,0,110],[43.7548,-79.517,2017,0,49],[43.6828,-79.343,2017,0,29],[43.7166,-79.5523,2017,0,40],[43.7749,-79.4156,2017,2,142],[43.7029,-79.2995,2017,2,99],[43.708,-79.3413,2017,0,129],[43.6655,-79.3554,2017,2,96],[43.8102,-79.1847,2017,0,88],[43.7017,-79.2955,2017,0,126],[43.6918,-79.5214,2017,0,60],[43.6603,-79.3436,2017,0,120],[43.7975,-79.3309,2017,0,73],[43.6979,-79.4511,2017,0,17],[43.6671,-79.3452,2017,0,120],[43.6671,-79.3452,2017,2,120],[43.6883,-79.4828,2017,2,11],[43.7477,-79.5572,2017,0,62],[43.669,-79.4423,2017,1,67],[43.6605,-79.3648,2017,0,110],[43.8146,-79.2025,2017,0,88],[43.8146,-79.2025,2017,0,88],[43.8099,-79.2108,2017,0,81],[43.7143,-79.4524,2017,0,153],[43.6545,-79.3694,2017,0,89],[43.6895,-79.3536,2017,1,18],[43.6872,-79.4199,2017,0,63],[43.7593,-79.5079,2017,1,152],[43.6567,-79.4065,2017,0,131],[43.7502,-79.5178,2017,1,49],[43.7206,-79.5141,2017,0,100],[43.7273,-79.5493,2017,0,40],[43.7394,-79.2455,2017,1,39],[43.6982,-79.2645,2017,1,14],[43.7694,-79.3432,2017,1,54],[43.7685,-79.2853,2017,0,32],[43.6634,-79.3603,2017,0,110],[43.648,-79.3864,2017,0,133],[43.7206,-79.5141,2017,0,100],[43.643,-79.3506,2017,0,120],[43.643,-79.3506,2017,0,120],[43.7242,-79.5691,2017,2,111],[43.6946,-79.5473,2017,0,71],[43.6975,-79.3159,2017,1,146],[43.6987,-79.5522,2017,0,71],[43.6678,-79.4254,2017,2,33],[43.7514,-79.5529,2017,0,61],[43.7032,-79.3466,2017,1,129],[43.716,-79.305,2017,1,132],[43.6594,-79.366,2017,0,110],[43.701,-79.5194,2017,1,139],[43.8146,-79.2025,2017,0,88],[43.6668,-79.3814,2017,2,24],[43.7407,-79.2247,2017,0,117],[43.7765,-79.1505,2017,2,23],[43.8119,-79.2112,2017,2,81],[43.7579,-79.3822,2017,2,122],[43.7579,-79.3822,2017,2,122],[43.6478,-79.3708,2017,0,121],[43.708,-79.3413,2017,2,129],[43.708,-79.3413,2017,2,129],[43.6815,-79.5632,2018,2,143],[43.6946,-79.5173,2018,0,60],[43.6592,-79.5691,2018,0,42],[43.6592,-79.5691,2018,0,42],[43.6649,-79.3846,2018,1,24],[43.7807,-79.3874,2018,0,8],[43.7822,-79.1725,2018,0,23],[43.6801,-79.4171,2018,2,22],[43.7688,-79.5204,2018,0,15],[43.7618,-79.3471,2018,1,45],[43.7463,-79.5881,2018,0,91],[43.6946,-79.5173,2018,0,60],[43.7177,-79.4555,2018,0,153],[43.7177,-79.4555,2018,0,153],[43.7645,-79.3181,2018,0,141],[43.7444,-79.308,2018,2,141],[43.6947,-79.3431,2018,1,103],[43.7278,-79.2525,2018,1,69],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.76,-79.4105,2018,2,4],[43.6748,-79.2788,2018,1,14],[43.6734,-79.5502,2018,0,109],[43.6484,-79.3785,2018,0,148],[43.7754,-79.2162,2018,0,87],[43.6703,-79.4053,2018,1,3],[43.6782,-79.3012,2018,1,37],[43.692,-79.3513,2018,2,18],[43.6714,-79.3902,2018,0,3],[43.8045,-79.2242,2018,0,82],[43.6563,-79.3809,2018,0,35],[43.6026,-79.5093,2018,0,93],[43.6478,-79.4329,2018,1,79],[43.6453,-79.4096,2018,2,136],[43.6442,-79.4354,2018,2,113],[43.7192,-79.2492,2018,1,27],[43.6708,-79.3842,2018,2,114],[43.734,-79.5904,2018,1,91],[43.7195,-79.4439,2018,0,41],[43.7385,-79.5764,2018,0,128],[43.7385,-79.5764,2018,0,128],[43.6583,-79.371,2018,0,89],[43.6493,-79.3936,2018,0,70],[43.6493,-79.3936,2018,0,70],[43.6815,-79.3324,2018,1,51],[43.6552,-79.4023,2018,0,70],[43.7044,-79.2886,2018,2,25],[43.7672,-79.5147,2018,0,15],[43.7692,-79.5187,2018,0,15],[43.6565,-79.3475,2018,1,120],[43.6776,-79.352,2018,0,107],[43.6776,-79.352,2018,0,107],[43.7547,-79.5688,2018,0,61],[43.6015,-79.5089,2018,2,93],[43.732,-79.5894,2018,0,91],[43.6102,-79.5569,2018,1,43],[43.6102,-79.5569,2018,1,43],[43.6938,-79.5545,2018,1,71],[43.653,-79.3648,2018,0,89],[43.6798,-79.3406,2018,0,29],[43.6913,-79.5009,2018,0,90],[43.813,-79.2429,2018,2,82],[43.7002,-79.5162,2018,1,139],[43.6619,-79.3584,2018,2,110],[43.7015,-79.2756,2018,0,25],[43.6357,-79.4033,2018,0,48],[43.8095,-79.2099,2018,0,81],[43.674,-79.4632,2018,0,140],[43.6442,-79.4354,2018,2,113],[43.6833,-79.5672,2018,1,143],[43.743,-79.232,2018,0,39],[43.7882,-79.2622,2018,0,1],[43.789,-79.4178,2018,1,94],[43.7727,-79.3448,2018,0,54],[43.6594,-79.3627,2018,0,110],[43.7777,-79.4947,2018,0,152],[43.7837,-79.2988,2018,0,125],[43.6594,-79.3474,2018,2,120],[43.7347,-79.4902,2018,0,34],[43.6565,-79.3771,2018,2,35],[43.7001,-79.2867,2018,2,25],[43.7328,-79.2646,2018,1,69],[43.7195,-79.5304,2018,0,106],[43.6545,-79.3694,2018,2,89],[43.7677,-79.1894,2018,0,134],[43.6607,-79.3748,2018,1,89],[43.7013,-79.5487,2018,0,71],[43.759,-79.5177,2018,0,15],[43.6449,-79.3976,2018,0,133],[43.7509,-79.5858,2018,0,91],[43.7278,-79.2525,2019,1,69],[43.7111,-79.2698,2019,1,25],[43.7228,-79.5599,2019,0,111],[43.7716,-79.2859,2019,0,32],[43.6702,-79.4864,2019,1,112],[43.6558,-79.3634,2019,0,110],[43.6237,-79.479,2019,0,59],[43.7665,-79.1949,2019,0,134],[43.717,-79.556,2019,0,111],[43.735,-79.5803,2019,0,91],[43.7111,-79.3912,2019,2,98],[43.7046,-79.4085,2019,0,150],[43.7382,-79.4858,2019,0,34],[43.6686,-79.4588,2019,2,140],[43.6784,-79.5542,2019,2,143],[43.6587,-79.4496,2019,0,67],[43.7872,-79.2901,2019,2,125],[43.6486,-79.3803,2019,1,148],[43.6886,-79.4779,2019,1,68],[43.6914,-79.4387,2019,0,102],[43.7747,-79.213,2019,0,87],[43.6558,-79.5793,2019,2,42],[43.734,-79.5904,2019,0,135],[43.7606,-79.566,2019,0,61],[43.7463,-79.1987,2019,1,52],[43.664,-79.4317,2019,2,33],[43.6537,-79.3732,2019,2,89],[43.6685,-79.3871,2019,1,7],[43.7649,-79.1849,2019,0,134],[43.7608,-79.3204,2019,1,45],[43.6889,-79.504,2019,0,90],[43.6889,-79.504,2019,0,90],[43.6473,-79.3928,2019,0,133],[43.6545,-79.3694,2019,2,89],[43.6607,-79.4317,2019,2,33],[43.7157,-79.5047,2019,0,116],[43.6812,-79.4277,2019,1,147],[43.7179,-79.2998,2019,0,132],[43.6489,-79.4501,2019,0,113],[43.7135,-79.5341,2019,0,106],[43.692,-79.5028,2019,0,90],[43.76,-79.558,2019,0,61],[43.7543,-79.2515,2019,2,13],[43.7212,-79.5062,2019,2,100],[43.7901,-79.1734,2019,1,57],[43.707,-79.4532,2019,0,153],[43.8207,-79.2604,2019,0,85],[43.7716,-79.2859,2019,2,32],[43.6522,-79.5669,2019,0,44],[43.6676,-79.3857,2019,2,24],[43.7559,-79.5895,2019,0,91],[43.7501,-79.5113,2019,0,49],[43.7501,-79.5113,2019,0,49],[43.6477,-79.3848,2019,1,148],[43.6982,-79.3163,2019,2,146],[43.7372,-79.5866,2019,0,91],[43.8111,-79.3608,2019,0,58],[43.6383,-79.471,2019,0,56],[43.6995,-79.3909,2019,2,118],[43.6692,-79.4036,2019,1,3],[43.6143,-79.5563,2019,0,43],[43.6956,-79.3012,2019,0,126],[43.7045,-79.5042,2019,0,139],[43.6915,-79.4403,2019,0,102],[43.7448,-79.2447,2019,0,39],[43.7533,-79.5427,2019,0,61],[43.7471,-79.3018,2019,1,141],[43.717,-79.2338,2019,2,27],[43.7237,-79.6027,2019,2,135],[43.7913,-79.3691,2019,0,9],[43.7275,-79.4801,2019,0,34],[43.7836,-79.2993,2019,1,125],[43.6984,-79.5113,2019,2,139],[43.6623,-79.406,2019,2,131],[43.6583,-79.371,2019,1,89],[43.6387,-79.4366,2019,1,119],[43.6411,-79.5619,2019,0,44],[43.7416,-79.2397,2019,0,39],[43.812,-79.2267,2019,0,82],[43.6624,-79.3587,2020,0,110],[43.788,-79.2083,2020,0,87],[43.7816,-79.3047,2020,1,125],[43.6851,-79.4325,2020,2,102],[43.7764,-79.2317,2020,0,50],[43.7367,-79.2195,2020,0,117],[43.639,-79.3993,2020,0,53],[43.639,-79.3993,2020,0,53],[43.6817,-79.3313,2020,0,29],[43.6524,-79.5722,2020,0,44],[43.7918,-79.2485,2020,2,1],[43.7309,-79.4586,2020,1,34],[43.687,-79.4896,2020,2,90],[43.7856,-79.2704,2020,0,1],[43.6963,-79.4473,2020,1,102],[43.7207,-79.2888,2020,0,25],[43.656,-79.3795,2020,0,35],[43.7959,-79.3193,2020,2,73],[43.7795,-79.233,2020,2,144],[43.7032,-79.3516,2020,0,129],[43.6803,-79.4325,2020,0,147],[43.7726,-79.3761,2020,2,8],[43.6175,-79.4989,2020,2,86],[43.7403,-79.5069,2020,0,49],[43.7475,-79.2997,2020,0,141],[43.6986,-79.3905,2020,2,118],[43.7468,-79.5838,2020,0,91],[43.7777,-79.3242,2020,0,73],[43.7401,-79.2558,2020,2,39],[43.6454,-79.3921,2020,0,133],[43.7388,-79.5934,2020,0,91],[43.7136,-79.351,2020,0,129],[43.6768,-79.4486,2020,0,28],[43.6676,-79.3722,2020,1,20],[43.798,-79.3336,2020,0,73],[43.6582,-79.3724,2020,2,89],[43.6717,-79.4937,2020,0,112],[43.7766,-79.2542,2020,0,13],[43.6869,-79.3347,2020,2,30],[43.6502,-79.4211,2020,1,130],[43.6427,-79.4155,2020,1,136],[43.7448,-79.2447,2020,0,39],[43.7565,-79.4097,2020,0,4],[43.7684,-79.1862,2020,1,134],[43.7684,-79.1862,2020,1,134],[43.6583,-79.371,2020,1,89],[43.7512,-79.4896,2020,0,152],[43.726,-79.5867,2020,1,135],[43.6685,-79.4857,2020,0,112],[43.7044,-79.5229,2020,1,139],[43.7044,-79.5229,2020,1,139],[43.7133,-79.5597,2020,1,135],[43.8032,-79.2031,2020,0,81],[43.7675,-79.5225,2020,0,15],[43.7463,-79.5881,2020,0,91],[43.7692,-79.5187,2020,0,15],[43.7927,-79.3547,2020,2,31],[43.7046,-79.5069,2020,0,139],[43.7374,-79.4907,2020,0,34],[43.7275,-79.4334,2020,0,41],[43.6906,-79.2854,2020,0,101],[43.762,-79.5169,2020,0,15],[43.7921,-79.1374,2020,1,137],[43.6623,-79.4244,2020,1,33],[43.7515,-79.313,2020,1,105],[43.7079,-79.4534,2020,0,153],[43.6599,-79.4353,2020,2,36],[43.6527,-79.4048,2020,2,70],[43.6798,-79.3221,2020,1,145],[43.7082,-79.3915,2020,2,98],[43.7817,-79.3552,2020,1,31],[43.7346,-79.2581,2021,1,69],[43.7488,-79.5576,2021,0,61],[43.7662,-79.5052,2021,0,152],[43.7012,-79.5276,2021,2,60],[43.6827,-79.3881,2021,0,114],[43.7157,-79.5047,2021,0,116],[43.7956,-79.2303,2021,0,82],[43.7125,-79.4621,2021,0,153],[43.7438,-79.3022,2021,0,141],[43.6869,-79.3073,2021,0,37],[43.6839,-79.5649,2021,0,143],[43.6665,-79.3717,2021,2,20],[43.644,-79.494,2021,2,124],[43.6912,-79.4704,2021,1,68],[43.7128,-79.2693,2021,2,25],[43.6985,-79.4979,2021,1,19],[43.7492,-79.5104,2021,2,49],[43.6996,-79.5256,2021,0,60],[43.7979,-79.3547,2021,1,58],[43.6904,-79.3492,2021,1,18],[43.7027,-79.3157,2021,1,99],[43.7716,-79.2859,2021,1,32],[43.7084,-79.5053,2021,0,116],[43.6757,-79.5684,2021,0,143],[43.8171,-79.2851,2021,2,85],[43.6605,-79.3505,2021,2,120],[43.658,-79.419,2021,2,104],[43.7604,-79.2144,2021,0,50],[43.7432,-79.245,2021,2,39],[43.7445,-79.2432,2021,0,39],[43.7445,-79.2432,2021,0,39],[43.6937,-79.4822,2021,0,11],[43.6911,-79.4838,2021,0,11],[43.7515,-79.4375,2021,2,26],[43.6557,-79.3837,2021,2,148],[43.7156,-79.3281,2021,0,46],[43.7717,-79.2833,2021,0,32],[43.7545,-79.4887,2021,0,152],[43.7545,-79.4887,2021,2,152],[43.7167,-79.533,2021,2,106],[43.7073,-79.2354,2021,2,27],[43.643,-79.3506,2021,2,120],[43.6976,-79.5442,2021,0,71],[43.6986,-79.4482,2021,1,17],[43.7055,-79.4873,2021,1,19],[43.6661,-79.3494,2021,1,96],[43.6859,-79.3117,2021,2,37],[43.6561,-79.3992,2021,0,70],[43.6561,-79.3992,2021,0,70],[43.6986,-79.4908,2021,0,19],[43.6805,-79.4709,2021,2,68],[43.5931,-79.5394,2021,0,80],[43.6488,-79.3889,2021,0,133],[43.6515,-79.367,2021,1,89],[43.7824,-79.4857,2021,0,152],[43.6242,-79.5172,2021,2,43],[43.75,-79.2111,2021,2,52],[43.75,-79.2111,2021,2,52],[43.7515,-79.5127,2021,0,49],[43.7249,-79.254,2021,0,69],[43.6619,-79.361,2021,0,110],[43.8274,-79.1792,2021,0,88],[43.734,-79.5904,2021,1,135],[43.6766,-79.3208,2021,1,145],[43.7974,-79.2048,2021,0,81],[43.7496,-79.4876,2021,0,152],[43.7553,-79.4804,2021,0,152],[43.6904,-79.4739,2021,0,68],[43.7542,-79.5137,2021,0,49],[43.7135,-79.5341,2021,0,106],[43.7256,-79.2975,2021,0,141],[43.8045,-79.2242,2021,0,82],[43.7658,-79.2811,2021,0,32],[43.7386,-79.5003,2021,2,49],[43.7925,-79.1636,2021,2,57],[43.756,-79.3232,2021,1,45],[43.7641,-79.2056,2021,0,50],[43.8066,-79.1758,2021,0,137],[43.7056,-79.3919,2021,1,118],[43.7921,-79.2598,2021,0,1],[43.7492,-79.5104,2021,0,49],[43.7195,-79.4439,2021,0,41],[43.6788,-79.4829,2021,0,112],[43.6851,-79.4857,2021,1,90],[43.7104,-79.5348,2022,0,106],[43.6001,-79.5319,2022,0,2],[43.6001,-79.5319,2022,0,2],[43.6551,-79.4167,2022,1,104],[43.6306,-79.474,2022,0,59],[43.671,-79.3831,2022,0,114],[43.717,-79.556,2022,0,40],[43.688,-79.3509,2022,0,18],[43.7009,-79.4694,2022,0,19],[43.7018,-79.4074,2022,0,150],[43.7485,-79.5071,2022,2,49],[43.7542,-79.2633,2022,0,13],[43.785,-79.4374,2022,0,95],[43.703,-79.4768,2022,0,19],[43.771,-79.187,2022,0,134],[43.6592,-79.4885,2022,2,115],[43.7798,-79.2512,2022,2,144],[43.6599,-79.3322,2022,1,120],[43.6564,-79.3676,2022,1,89],[43.6724,-79.3768,2022,0,97],[43.6573,-79.3734,2022,0,89],[43.6425,-79.3792,2022,1,121],[43.6371,-79.4698,2022,0,56],[43.7468,-79.5838,2022,0,91],[43.8003,-79.1991,2022,0,81],[43.7224,-79.509,2022,0,100],[43.6521,-79.3893,2022,2,70],[43.6973,-79.4428,2022,0,17],[43.7629,-79.2111,2022,0,50],[43.7607,-79.4107,2022,0,75],[43.6394,-79.5345,2022,2,43],[43.8015,-79.3315,2022,2,73],[43.6946,-79.5173,2022,0,60],[43.706,-79.4651,2022,0,153],[43.6804,-79.3119,2022,0,145],[43.7678,-79.4715,2022,1,152],[43.7767,-79.2541,2022,2,13],[43.6429,-79.3815,2022,0,121],[43.6439,-79.4027,2022,0,133],[43.701,-79.2893,2022,2,25],[43.7011,-79.5121,2022,0,139],[43.728,-79.5081,2022,0,100],[43.6991,-79.2544,2022,1,14],[43.7599,-79.4395,2022,1,75],[43.7599,-79.4395,2022,1,75],[43.7605,-79.4039,2022,1,4],[43.7469,-79.4911,2022,0,152],[43.6138,-79.4893,2022,0,59],[43.7587,-79.5137,2022,1,15],[43.7145,-79.555,2022,1,111],[43.7351,-79.2556,2022,0,39],[43.7145,-79.555,2022,1,111],[43.6078,-79.5392,2022,2,2],[43.7579,-79.3152,2022,2,141],[43.6607,-79.3747,2022,1,89],[43.7529,-79.5192,2022,0,49],[43.698,-79.5115,2022,0,139],[43.7678,-79.4715,2022,0,152],[43.6477,-79.4014,2022,0,133],[43.6808,-79.3354,2022,0,16],[43.7776,-79.2266,2022,0,144],[43.7548,-79.517,2022,1,49],[43.8207,-79.2949,2022,0,85],[43.6411,-79.4341,2022,0,119],[43.7322,-79.6133,2022,0,135],[43.682,-79.3298,2022,1,51],[43.6563,-79.4682,2022,1,55],[43.6961,-79.2916,2022,0,126],[43.7646,-79.2059,2022,0,87],[43.6453,-79.3825,2022,1,148],[43.7805,-79.3004,2022,0,125],[43.7932,-79.3523,2023,2,31],[43.6491,-79.3779,2023,2,35],[43.6795,-79.3418,2023,2,16],[43.6583,-79.371,2023,1,89],[43.6861,-79.3109,2023,2,37],[43.798,-79.3336,2023,1,73],[43.6545,-79.3694,2023,1,89],[43.7281,-79.2292,2023,0,27],[43.7537,-79.609,2023,1,135],[43.7998,-79.1478,2023,1,137],[43.7759,-79.3437,2023,0,31],[43.629,-79.4904,2023,2,124],[43.7419,-79.2791,2023,2,32],[43.6563,-79.4593,2023,1,55],[43.6615,-79.428,2023,0,104],[43.6934,-79.4833,2023,0,11],[43.7601,-79.5718,2023,0,61],[43.632,-79.4195,2023,2,48],[43.777,-79.4132,2023,2,149],[43.6242,-79.4888,2023,0,86],[43.6563,-79.3796,2023,1,35],[43.7229,-79.62,2023,0,135],[43.6686,-79.3861,2023,1,24],[43.6585,-79.4243,2023,1,104],[43.692,-79.4497,2023,1,21],[43.6392,-79.4142,2023,2,48],[43.7795,-79.233,2023,2,144],[43.6461,-79.5312,2023,0,43],[43.7367,-79.2481,2023,1,39],[43.7464,-79.3543,2023,0,5],[43.771,-79.3392,2023,1,54],[43.757,-79.2326,2023,1,50],[43.7397,-79.5803,2023,0,91],[43.6708,-79.3842,2023,2,114],[43.6613,-79.3389,2023,0,120],[43.7387,-79.5885,2023,0,91],[43.6785,-79.3473,2023,0,96],[43.622,-79.522,2023,0,43],[43.6564,-79.3676,2023,0,89],[43.6699,-79.318,2023,1,51],[43.7017,-79.5142,2023,2,139],[43.6545,-79.3694,2023,2,89],[43.6564,-79.3676,2023,2,89],[43.658,-79.4002,2023,0,70],[43.6783,-79.4409,2023,0,28],[43.6995,-79.3174,2023,1,146],[43.6444,-79.4001,2023,2,133],[43.629,-79.4904,2023,0,124],[43.7758,-79.2349,2023,0,144],[43.7716,-79.2859,2023,1,32],[43.6587,-79.3695,2023,1,89],[43.6607,-79.372,2023,0,89],[43.7468,-79.5838,2023,0,91],[43.7468,-79.5838,2023,0,91],[43.7816,-79.416,2023,1,94],[43.7649,-79.1849,2023,0,134],[43.7538,-79.4531,2023,1,6],[43.6823,-79.4654,2023,1,68],[43.7621,-79.1948,2023,0,134],[43.6591,-79.3821,2023,0,148],[43.622,-79.522,2023,1,43],[43.7539,-79.3166,2023,2,45],[43.7014,-79.2969,2023,2,99],[43.7594,-79.3968,2023,1,122],[43.7169,-79.5266,2023,0,100],[43.7685,-79.2853,2023,2,32],[43.7685,-79.2853,2023,2,32],[43.6696,-79.3099,2023,1,127],[43.6862,-79.3106,2023,0,37],[43.7691,-79.5522,2023,0,61],[43.6527,-79.4559,2023,2,56],[43.6365,-79.3996,2023,1,53],[43.7285,-79.4374,2024,2,41],[43.6893,-79.3549,2024,2,18],[43.7235,-79.5077,2024,1,100],[43.6395,-79.4422,2024,1,113],[43.6377,-79.3919,2024,1,53],[43.6425,-79.44,2024,2,113],[43.6791,-79.3398,2024,2,16],[43.6538,-79.4411,2024,0,36],[43.7002,-79.5162,2024,2,139],[43.7659,-79.5197,2024,0,15],[43.654,-79.3846,2024,2,148],[43.6993,-79.5198,2024,0,139],[43.6993,-79.5198,2024,0,139],[43.7347,-79.601,2024,0,135],[43.7134,-79.5598,2024,0,111],[43.6411,-79.5619,2024,0,44],[43.6591,-79.3642,2024,0,110],[43.6591,-79.3642,2024,0,110],[43.7452,-79.209,2024,2,117],[43.7688,-79.4669,2024,0,152],[43.7337,-79.5382,2024,1,106],[43.7373,-79.4348,2024,1,26],[43.6477,-79.4014,2024,0,133],[43.7017,-79.5142,2024,0,139],[43.6767,-79.5458,2024,1,109],[43.6121,-79.5158,2024,2,86],[43.6549,-79.3759,2024,2,35],[43.7684,-79.1862,2024,1,134],[43.5953,-79.5342,2024,0,80],[43.7057,-79.4239,2024,1,47],[43.6899,-79.4358,2024,0,102],[43.6963,-79.4473,2024,0,102],[43.6549,-79.3759,2024,1,35],[43.7299,-79.2779,2024,2,64],[43.6691,-79.3781,2024,0,97],[43.7032,-79.2795,2024,0,101],[43.7468,-79.5838,2024,0,91],[43.7468,-79.5838,2024,0,91],[43.7933,-79.3035,2024,0,38],[43.7478,-79.3464,2024,0,5],[43.7478,-79.3464,2024,0,5],[43.6609,-79.3735,2024,1,89],[43.7532,-79.2763,2024,2,32],[43.7157,-79.5047,2024,0,116],[43.6501,-79.4848,2024,1,115],[43.6829,-79.4787,2024,2,112],[43.7927,-79.3372,2024,0,108],[43.7656,-79.3022,2024,0,141],[43.6372,-79.436,2024,0,119],[43.6829,-79.4787,2024,2,112],[43.8081,-79.3592,2024,1,58],[43.7689,-79.2665,2024,0,13],[43.7689,-79.2665,2024,0,13],[43.6651,-79.3068,2024,0,127],[43.6106,-79.5454,2024,1,2],[43.6106,-79.5454,2024,1,2],[43.7346,-79.5339,2024,0,106],[43.6532,-79.4282,2024,2,36],[43.6944,-79.2782,2024,0,101],[43.6973,-79.4428,2024,0,17],[43.6952,-79.4876,2024,0,19],[43.6008,-79.5053,2024,1,93],[43.7672,-79.5147,2024,0,15],[43.7672,-79.5147,2024,0,15],[43.736,-79.2203,2024,0,117],[43.8111,-79.2797,2024,1,0],[43.7744,-79.2113,2024,1,87],[43.7045,-79.5042,2024,0,139],[43.7175,-79.4489,2024,0,153],[43.6679,-79.4884,2024,1,112],[43.6679,-79.4656,2024,1,66],[43.715,-79.4174,2024,2,77],[43.6121,-79.5158,2024,2,86],[43.6934,-79.4833,2024,0,11],[43.7607,-79.4107,2024,0,75],[43.6927,-79.476,2024,2,11],[43.7677,-79.1894,2024,1,134],[43.6395,-79.398,2024,1,53],[43.7022,-79.4411,2024,2,17],[43.8107,-79.2625,2024,1,0],[43.6745,-79.3372,2024,0,16],[43.716,-79.441,2024,0,41],[43.7432,-79.2189,2024,0,117],[43.6768,-79.4486,2024,1,28],[43.6772,-79.4612,2024,1,140],[43.6669,-79.4027,2025,1,3],[43.6526,-79.5632,2025,0,65],[43.6545,-79.3694,2025,0,89],[43.6707,-79.4332,2025,1,147],[43.6606,-79.3912,2025,2,131],[43.6418,-79.381,2025,0,53],[43.6121,-79.5158,2025,2,86],[43.7388,-79.5934,2025,0,91],[43.672,-79.3472,2025,0,96],[43.672,-79.3472,2025,0,96],[43.6277,-79.4963,2025,1,124],[43.7207,-79.5375,2025,0,106],[43.7226,-79.4469,2025,0,41],[43.6895,-79.5051,2025,0,90],[43.7467,-79.2168,2025,0,117],[43.6839,-79.3212,2025,1,29],[43.7198,-79.5138,2025,1,100],[43.7256,-79.2748,2025,1,64],[43.772,-79.2608,2025,2,13],[43.6656,-79.3197,2025,1,51],[43.7237,-79.4513,2025,0,153],[43.7733,-79.3403,2025,1,54],[43.6686,-79.4588,2025,0,140],[43.6478,-79.3903,2025,0,133],[43.6995,-79.3174,2025,1,146],[43.6964,-79.4902,2025,0,19],[43.7766,-79.2542,2025,0,13],[43.7876,-79.261,2025,1,1],[43.7621,-79.1948,2025,1,134],[43.653,-79.3826,2025,2,148],[43.6572,-79.4668,2025,1,55],[43.7735,-79.3221,2025,0,125],[43.765,-79.1906,2025,0,134],[43.7882,-79.2622,2025,0,1],[43.704,-79.5827,2025,2,135],[43.7359,-79.2521,2025,1,69],[43.6719,-79.3954,2025,2,3],[43.6455,-79.3949,2025,0,133],[43.79,-79.3681,2025,2,9],[43.6812,-79.4277,2025,2,147],[43.6393,-79.4108,2025,2,48],[43.7826,-79.1812,2025,0,57],[43.6686,-79.3861,2025,2,24],[43.6395,-79.4248,2025,1,119],[43.6451,-79.3835,2025,2,148],[43.7249,-79.4478,2026,0,153],[43.7582,-79.2331,2026,0,50],[43.7181,-79.5992,2026,0,135],[43.8013,-79.3707,2026,2,58],[43.6918,-79.3419,2026,1,103]]};
+
+const METHOD_LABELS = ['Shooting', 'Stabbing', 'Other'];
+const METHOD_COLORS = ['#5B8DBF', '#E8A368', '#6FA8A1'];
+// Heatmap gradients per method - light to dark within each hue
+const HEAT_GRADIENTS = [
+  // Shooting - soft blue
+  { 0.0: 'rgba(219,232,244,0)', 0.3: '#C5D8EA', 0.5: '#9DBBD9', 0.7: '#7BA4CC', 0.9: '#5B8DBF', 1.0: '#2C5F8C' },
+  // Stabbing - soft orange
+  { 0.0: 'rgba(252,237,219,0)', 0.3: '#F8DDB7', 0.5: '#F0C291', 0.7: '#E8A368', 0.9: '#C7813F', 1.0: '#8B5A2B' },
+  // Other - soft teal
+  { 0.0: 'rgba(220,235,232,0)', 0.3: '#C2DDD8', 0.5: '#9CC4BD', 0.7: '#6FA8A1', 0.9: '#4D8580', 1.0: '#2D5450' },
+];
+
+let torontoMap, heatLayers = [], pointsLayer;
+let mapMode = 'heat';
+let yearMin = 2004, yearMax = 2025;
+let methodFilter = { 0: true, 1: true, 2: true }; // 0=Shoot, 1=Stab, 2=Other
+
+function getFilteredPoints() {
+  return MAP_DATA.points.filter(p =>
+    p[2] >= yearMin && p[2] <= yearMax && methodFilter[p[3]]
+  );
+}
+
+function renderMap() {
+  if (!torontoMap) {
+    torontoMap = L.map('toronto-map', {
+      zoomControl: true, scrollWheelZoom: false,
+      attributionControl: true,
+    }).setView([43.7, -79.40], 11);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://openstreetmap.org">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd', maxZoom: 18,
+    }).addTo(torontoMap);
+
+    const legend = L.control({ position: 'topright' });
+    legend.onAdd = () => {
+      const div = L.DomUtil.create('div', 'map-legend');
+      div.innerHTML = `
+        <div style="font-weight:600;color:var(--gray-900);margin-bottom:4px;">Method</div>
+        <div class="row"><span class="dot" style="background:#5B8DBF;"></span>Shooting</div>
+        <div class="row"><span class="dot" style="background:#E8A368;"></span>Stabbing</div>
+        <div class="row"><span class="dot" style="background:#6FA8A1;"></span>Other</div>
+      `;
+      return div;
+    };
+    legend.addTo(torontoMap);
+  }
+
+  const filtered = getFilteredPoints();
+  document.getElementById('map-count').textContent = filtered.length.toLocaleString();
+
+  // Clear existing layers
+  heatLayers.forEach(l => torontoMap.removeLayer(l));
+  heatLayers = [];
+  if (pointsLayer) { torontoMap.removeLayer(pointsLayer); pointsLayer = null; }
+
+  if (mapMode === 'heat') {
+    // One heat layer per method, so each gets its own gradient
+    [0, 1, 2].forEach(m => {
+      if (!methodFilter[m]) return;
+      const pts = filtered.filter(p => p[3] === m).map(p => [p[0], p[1], 0.55]);
+      if (pts.length === 0) return;
+      const layer = L.heatLayer(pts, {
+        radius: 17,
+        blur: 22,
+        maxZoom: 14,
+        minOpacity: 0.4,
+        gradient: HEAT_GRADIENTS[m],
+      }).addTo(torontoMap);
+      heatLayers.push(layer);
+    });
+  } else {
+    pointsLayer = L.layerGroup();
+    filtered.forEach(p => {
+      const marker = L.circleMarker([p[0], p[1]], {
+        radius: 4,
+        fillColor: METHOD_COLORS[p[3]],
+        color: 'white',
+        weight: 1,
+        opacity: 1,
+        fillOpacity: 0.8,
+      });
+      marker.bindPopup(
+        `<strong>${METHOD_LABELS[p[3]]}</strong> &middot; ${p[2]}<br>${MAP_DATA.nbhds[p[4]]}`
+      );
+      pointsLayer.addLayer(marker);
+    });
+    pointsLayer.addTo(torontoMap);
+  }
+}
+
+function updateYearDisplay() {
+  const lo = Math.min(yearMin, yearMax);
+  const hi = Math.max(yearMin, yearMax);
+  yearMin = lo; yearMax = hi;
+  document.getElementById('yearDisplay').textContent =
+    lo === hi ? `${lo}` : `${lo} \u2013 ${hi}`;
+}
+
+document.getElementById('yearMin').addEventListener('input', e => {
+  yearMin = +e.target.value;
+  updateYearDisplay();
+  renderMap();
+});
+document.getElementById('yearMax').addEventListener('input', e => {
+  yearMax = +e.target.value;
+  updateYearDisplay();
+  renderMap();
+});
+document.getElementById('mode-heat').addEventListener('click', () => {
+  mapMode = 'heat';
+  document.getElementById('mode-heat').classList.add('active');
+  document.getElementById('mode-points').classList.remove('active');
+  renderMap();
+});
+document.getElementById('mode-points').addEventListener('click', () => {
+  mapMode = 'points';
+  document.getElementById('mode-points').classList.add('active');
+  document.getElementById('mode-heat').classList.remove('active');
+  renderMap();
+});
+
+document.querySelectorAll('.chip[data-method]').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const m = +chip.dataset.method;
+    methodFilter[m] = !methodFilter[m];
+    chip.classList.toggle('active', methodFilter[m]);
+    // Don't allow all to be off - re-enable if user just disabled the last one
+    if (!methodFilter[0] && !methodFilter[1] && !methodFilter[2]) {
+      methodFilter[m] = true;
+      chip.classList.add('active');
+    }
+    renderMap();
+  });
+});
+
+
+// ========= INIT =========
+renderTrend();
+renderVPE();
+renderLorenz();
+renderNbhd();
+renderMethodGeo();
+renderSeason();
+renderEvents();
+</script>
+</body>
+</html>

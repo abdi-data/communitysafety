@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>YAAACE Community Safety Data Portal</title>
+<style>
+  :root {
+    --gray-50:  #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+
+    /* Per-console accent colors */
+    --homicides:    #2C5F8C;  /* blue */
+    --shootings:    #2C7A7B;  /* teal */
+    --neighbourhoods: #2F855A;  /* deep green */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--gray-900);
+    background: #ffffff;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 56px 24px 64px; }
+
+  /* Header */
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    font-size: 11px; color: var(--gray-500); text-transform: uppercase;
+    letter-spacing: 1.6px; font-weight: 600; margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 34px; font-weight: 600; margin: 0 0 12px;
+    color: var(--gray-900); letter-spacing: -0.015em; line-height: 1.2;
+  }
+  .lede {
+    font-size: 16px; color: var(--gray-600); max-width: 720px;
+    line-height: 1.6;
+  }
+
+  /* About section */
+  .about {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 40px;
+    font-size: 13px; color: var(--gray-700); line-height: 1.65;
+  }
+  .about strong { color: var(--gray-900); }
+
+  /* Console grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .card {
+    display: flex; flex-direction: column;
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: all .15s ease;
+    position: relative;
+    cursor: pointer;
+  }
+  .card:hover {
+    border-color: var(--card-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px -6px rgba(0,0,0,0.08), 0 0 0 1px var(--card-accent);
+  }
+
+  .card-stripe {
+    height: 4px;
+    background: var(--card-accent);
+  }
+
+  .card-body { padding: 20px 22px 22px; flex: 1; display: flex; flex-direction: column; }
+
+  .card-eyebrow {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    font-weight: 600;
+    color: var(--card-accent);
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    color: var(--gray-900);
+    letter-spacing: -0.005em;
+  }
+  .card-caption {
+    font-size: 13px;
+    color: var(--gray-600);
+    line-height: 1.55;
+    margin-bottom: 16px;
+    flex: 1;
+  }
+  .card-stat {
+    font-size: 12px;
+    color: var(--gray-500);
+    border-top: 1px solid var(--gray-100);
+    padding-top: 12px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .card-stat-val {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--card-accent);
+  }
+
+  /* Per-card accent (uses --card-accent for styling) */
+  .card-homicides    { --card-accent: var(--homicides); }
+  .card-shootings    { --card-accent: var(--shootings); }
+  .card-neighbourhoods { --card-accent: var(--neighbourhoods); }
+
+  /* Footer */
+  footer {
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--gray-200);
+    font-size: 12px;
+    color: var(--gray-500);
+    line-height: 1.65;
+  }
+  footer strong { color: var(--gray-700); }
+  footer a { color: var(--gray-600); text-decoration: none; border-bottom: 1px dotted var(--gray-400); }
+  footer a:hover { color: var(--gray-900); border-bottom-color: var(--gray-700); }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 36px 20px 48px; }
+    h1 { font-size: 26px; }
+    .lede { font-size: 14px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">YAAACE Public Safety Project</div>
+  <h1>Community Safety Data Portal</h1>
+  <p class="lede">
+    Toronto crime and safety data, analyzed through a violence prevention lens. Each console below opens an interactive analysis built on Toronto Police Service open data, designed to inform service planning, community programming, and policy conversations.
+  </p>
+</header>
+
+<div class="about">
+  <strong>About the portal.</strong> Built and maintained by YAAACE (Youth Association for Academics, Athletics and Character Education). All consoles use open-licensed data published by the Toronto Police Service via <a href="https://data.torontopolice.on.ca/" target="_blank" rel="noopener" style="color: var(--gray-700); border-bottom: 1px dotted var(--gray-400); text-decoration: none;">data.torontopolice.on.ca</a> under the Open Government Licence (Ontario). Each console links back to its source dataset, downloadable as CSV. Visualizations are designed to support evidence-based conversations about community safety, not to replace direct community knowledge.
+</div>
+
+<div class="grid">
+
+  <!-- Homicides — LIVE -->
+  <a href="homicides.html" class="card card-homicides">
+    <div class="card-stripe"></div>
+    <div class="card-body">
+      <div class="card-eyebrow">Console 01</div>
+      <h2 class="card-title">Homicides</h2>
+      <p class="card-caption">
+        Long-term trends, geographic concentration, victim-per-incident dynamics, seasonality, and mass-casualty events in Toronto homicide data.
+      </p>
+      <div class="card-stat">
+        <span class="card-stat-val">1,531</span>
+        <span>victims · 2004 to 2025</span>
+      </div>
+    </div>
+  </a>
+
+  <!-- Shootings — LIVE -->
+  <a href="shootings.html" class="card card-shootings">
+    <div class="card-stripe"></div>
+    <div class="card-body">
+      <div class="card-eyebrow">Console 02</div>
+      <h2 class="card-title">Shootings &amp; firearm discharges</h2>
+      <p class="card-caption">
+        Shooting volume, lethality, time-of-day patterns, and neighbourhood concentration of firearm discharges and shootings where someone was struck.
+      </p>
+      <div class="card-stat">
+        <span class="card-stat-val">6,777</span>
+        <span>events · 2004 to 2025</span>
+      </div>
+    </div>
+  </a>
+
+  <!-- Neighbourhood crime rates — LIVE -->
+  <a href="neighbourhoods.html" class="card card-neighbourhoods">
+    <div class="card-stripe"></div>
+    <div class="card-body">
+      <div class="card-eyebrow">Console 03</div>
+      <h2 class="card-title">Neighbourhood crime rates</h2>
+      <p class="card-caption">
+        Nine crime categories across all 158 Toronto neighbourhoods over 12 years, with concentration, rankings, year-over-year change, and per-neighbourhood profiles.
+      </p>
+      <div class="card-stat">
+        <span class="card-stat-val">158</span>
+        <span>neighbourhoods · 2014 to 2025</span>
+      </div>
+    </div>
+  </a>
+
+</div>
+
+<footer>
+  <strong>YAAACE Community Safety Data Portal.</strong> Built on Toronto Police Service open data. All datasets used are available for independent download from the respective console's <em>Data &amp; sources</em> tab. Population estimates approximated from City of Toronto and StatsCan figures, used for rate calculation only. Analysis methodology and caveats are documented within each console.
+</footer>
+
+</div>
+</body>
+</html>
